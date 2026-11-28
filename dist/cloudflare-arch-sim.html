@@ -399,9 +399,11 @@ kbd{border:1px solid var(--line-strong);border-radius:4px;background:var(--sheet
   .logo{width:29px;height:29px;border-radius:8px}.logo svg{width:18px;height:18px}
   .view-nav{order:2}.top-tools{order:3;margin-left:auto}.top-actions{order:4;width:100%;justify-content:flex-start;padding-bottom:2px}
   .nav-pill{font-size:8.5px;padding:5px 8px}.icon-btn{width:27px;height:27px}.ghost{font-size:8.5px;padding:5px 8px}
+  .search-pill{width:29px;padding:0;justify-content:center;gap:0}
+  .search-pill span,.search-pill kbd{display:none}
   .help-popover{position:fixed;top:92px;right:10px}
   .body{display:block;position:relative;min-height:0}
-  .stage{height:100%;margin:0;border-radius:0;border-left:0;border-right:0;border-bottom:0;box-shadow:none}
+  .stage{height:100%;margin:0;border-radius:0;border-left:0;border-right:0;border-bottom:0;box-shadow:none;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
   .app.mobile .palette,.app.mobile .right{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;max-height:78%;z-index:30;
     transform:translateY(105%);visibility:hidden;transition:transform .2s ease;overflow:auto;border:1px solid var(--ink);border-bottom:0;
     border-radius:14px 14px 0 0;padding:0 12px 14px;box-shadow:0 -12px 35px rgba(29,27,24,.2);background:var(--sheet)}
@@ -417,8 +419,9 @@ kbd{border:1px solid var(--line-strong);border-radius:4px;background:var(--sheet
   .lesson-head{padding:12px 12px 9px;gap:8px}
   .breadcrumb{font-size:7px;margin-bottom:4px}.lesson-head h1{font-size:19px}.lesson-head p{font-size:8px;line-height:1.4;max-width:250px}
   .lesson-controls{flex-direction:row;gap:4px}.lesson-controls .pill-btn{font-size:8px;padding:5px 7px}
-  .metrics{display:flex;gap:6px;overflow-x:auto;padding:0 12px 9px;scrollbar-width:none}
-  .metric{flex:0 0 100px;padding:7px}.metric b{font-size:9.5px}
+  .metrics{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 9px;overflow:visible}
+  .metric{flex:1 1 calc(50% - 6px);min-width:0;padding:7px 9px}
+  .metric b{font-size:10px;white-space:nowrap;overflow:visible;text-overflow:clip}
   .canvas-wrap{margin:0 8px;min-height:220px;border-radius:10px}
   .canvas-legend{left:8px;bottom:8px;gap:8px;font-size:7px;padding:4px 6px}
   .stage-bar{padding:7px 9px 5px;gap:6px}
@@ -426,9 +429,9 @@ kbd{border:1px solid var(--line-strong);border-radius:4px;background:var(--sheet
   .zoombar{margin-left:auto}
   .timeline-card{margin:0 8px 8px;padding:8px 8px 9px;border-radius:10px}
   .timeline-head{margin-bottom:8px}.timeline-head b,.timeline-head span{font-size:7px}
-  .step-timeline{display:flex;overflow-x:auto;gap:8px;padding-bottom:2px;scrollbar-width:none}
-  .step-timeline::before{left:28px;right:auto;width:520px}
-  .step-btn{flex:0 0 62px;font-size:7px}
+  .step-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 5px;padding-bottom:2px;overflow:visible}
+  .step-timeline::before{display:none}
+  .step-btn{font-size:7px}
   .right{padding-inline:12px}
   .guide-card,.learn-card{box-shadow:2px 3px 0 rgba(80,60,35,.12)}
   .cost-tabs{padding-top:2px}
@@ -3535,13 +3538,21 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       ? '« Repasar: ' + UX.guideContent(guideStep - 1, view).label
       : '« Siguiente: ' + UX.guideContent(guideStep + 1, view).label;
     $('#timeline-current').textContent = 'Paso ' + content.step + ' de ' + content.total;
+    let activeStep = null;
     $$('[data-guide-step]').forEach(button => {
       const index = Number(button.dataset.guideStep);
       button.classList.toggle('on', index === guideStep);
       button.classList.toggle('done', index < guideStep);
-      if (index === guideStep) button.setAttribute('aria-current', 'step');
-      else button.removeAttribute('aria-current');
+      if (index === guideStep) {
+        button.setAttribute('aria-current', 'step');
+        activeStep = button;
+      } else button.removeAttribute('aria-current');
     });
+    if (mobile.matches && activeStep) {
+      activeStep.scrollIntoView({ block: 'nearest' });
+      const stage = $('#stage');
+      if (Number(activeStep.dataset.guideStep) >= 4) stage.scrollTop = stage.scrollHeight;
+    }
     $('#stage').classList.toggle('phase-focus', guideFocus);
   }
 

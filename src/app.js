@@ -280,13 +280,21 @@
       ? '« Repasar: ' + UX.guideContent(guideStep - 1, view).label
       : '« Siguiente: ' + UX.guideContent(guideStep + 1, view).label;
     $('#timeline-current').textContent = 'Paso ' + content.step + ' de ' + content.total;
+    let activeStep = null;
     $$('[data-guide-step]').forEach(button => {
       const index = Number(button.dataset.guideStep);
       button.classList.toggle('on', index === guideStep);
       button.classList.toggle('done', index < guideStep);
-      if (index === guideStep) button.setAttribute('aria-current', 'step');
-      else button.removeAttribute('aria-current');
+      if (index === guideStep) {
+        button.setAttribute('aria-current', 'step');
+        activeStep = button;
+      } else button.removeAttribute('aria-current');
     });
+    if (mobile.matches && activeStep) {
+      activeStep.scrollIntoView({ block: 'nearest' });
+      const stage = $('#stage');
+      if (Number(activeStep.dataset.guideStep) >= 4) stage.scrollTop = stage.scrollHeight;
+    }
     $('#stage').classList.toggle('phase-focus', guideFocus);
   }
 
