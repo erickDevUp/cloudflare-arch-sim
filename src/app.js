@@ -337,7 +337,7 @@
     state.edges.forEach(e => {
       const a = nodeById(e.from), b = nodeById(e.to);
       if (!a || !b) return;
-      const x1 = a.x + 74, y1 = a.y + 37, x2 = b.x, y2 = b.y + 37;
+      const x1 = a.x + 92, y1 = a.y + 28, x2 = b.x, y2 = b.y + 28;
       const d = 'M' + x1 + ',' + y1 + ' C' + (x1 + 46) + ',' + y1 + ' ' + (x2 - 46) + ',' + y2 + ' ' + x2 + ',' + y2;
       const path = document.createElementNS(NS, 'path');
       const selected = edgeSelected(e);
@@ -443,24 +443,29 @@
       el.setAttribute('role', 'button');
       el.setAttribute('aria-label', nname(n) + '. ' + badge(n, r) + '. Press Enter to select, Delete to remove.');
       el.setAttribute('transform', 'translate(' + n.x + ' ' + n.y + ')');
-      const icon = svg(n.type);
-      const iconInner = icon.slice(icon.indexOf('>') + 1, icon.lastIndexOf('</svg>'));
+      const rawIcon = (window.ICONS && window.ICONS[def.icon]) || '';
+      const closeIcon = rawIcon.lastIndexOf('</svg>');
+      const iconInner = rawIcon ? rawIcon.slice(rawIcon.indexOf('>') + 1, closeIcon >= 0 ? closeIcon : rawIcon.length) : '';
+      const role = { edge: 'borde', compute: 'cómputo', data: 'datos', ai: 'IA', external: 'externo' }[def.group] || '';
+      const SHORT_NAME = { durable_objects: 'DO', external_model: 'Modelo', external: 'API', ai_gateway: 'Gateway', workers_ai: 'IA', traffic: 'Tráfico' };
+      const faceName = n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
       el.innerHTML =
-        '<rect class="node-hit" x="-8" y="-8" width="90" height="112"/>' +
+        '<rect class="node-hit" x="-6" y="-6" width="108" height="126"/>' +
         '<g class="nbox ' + cls + '" style="--c:' + groupColor(n.type) + '">' +
           '<g class="token-visual">' +
-            '<polygon class="token-face token-top" points="37,4 70,22 37,40 4,22"/>' +
-            '<polygon class="token-face token-left" points="4,22 37,40 37,72 4,54"/>' +
-            '<polygon class="token-face token-right" points="37,40 70,22 70,54 37,72"/>' +
-            '<svg class="nicon" x="23" y="23" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + iconInner + '</svg>' +
-            (def.source ? '<text class="nrate" x="61" y="16">' + Math.round(r.lambda) + '/s</text>' : '') +
-            '<rect class="nbar" x="20" y="61" width="34" height="3" rx="1.5"/>' +
-            '<rect class="nbar-fill ' + barCls + '" x="20" y="61" width="' + Math.min(34, Math.max(0, pct / 100 * 34)) + '" height="3" rx="1.5"/>' +
+            '<polygon class="token-face token-top" points="48,4 92,28 48,52 4,28"/>' +
+            '<polygon class="token-face token-front" points="4,28 48,52 48,100 4,76"/>' +
+            '<polygon class="token-face token-side" points="48,52 92,28 92,76 48,100"/>' +
+            '<svg class="nicon" x="38" y="18" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + iconInner + '</svg>' +
+            (def.source ? '<text class="nrate" x="78" y="17">' + Math.round(r.lambda) + '/s</text>' : '') +
+            '<text class="nlabel" x="26" y="62">' + esc(faceName) + '</text>' +
+            '<text class="nrole" x="26" y="74">' + esc(role) + '</text>' +
+            '<rect class="nbar" x="22" y="92" width="52" height="3" rx="1.5"/>' +
+            '<rect class="nbar-fill ' + barCls + '" x="22" y="92" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="3" rx="1.5"/>' +
+            '<text class="nbadge ' + bcls + '" x="48" y="108">' + badge(n, r) + '</text>' +
           '</g>' +
         '</g>' +
-        '<text class="nlabel" x="37" y="88">' + esc(n.alias || def.name) + '</text>' +
-        '<text class="nbadge ' + bcls + '" x="37" y="101">' + badge(n, r) + '</text>' +
-        '<circle class="port" cx="74" cy="37" r="6" data-port="1"/>';
+        '<circle class="port" cx="92" cy="28" r="6" data-port="1"/>';
       layer.appendChild(el);
     });
     $$('.node').forEach(el => {
@@ -914,7 +919,7 @@
     const el = ev.target.closest('.node');
     link = { from: el.dataset.id, x: 0, y: 0 };
     const a = nodeById(link.from);
-    link.x0 = a.x + 74; link.y0 = a.y + 37;
+    link.x0 = a.x + 92; link.y0 = a.y + 28;
     const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     tmp.setAttribute('class', 'edge temp');
     tmp.id = 'temp-edge';
@@ -1020,7 +1025,7 @@
   function fit() {
     if (!state.nodes.length) return;
     const minX = Math.min(...state.nodes.map(n => n.x)) - 20;
-    const maxX = Math.max(...state.nodes.map(n => n.x + 74)) + 20;
+    const maxX = Math.max(...state.nodes.map(n => n.x + 98)) + 20;
     const minY = Math.min(...state.nodes.map(n => n.y)) - 20;
     const maxY = Math.max(...state.nodes.map(n => n.y + 120)) + 20;
     const w = $('#canvas').clientWidth, h = $('#canvas').clientHeight;

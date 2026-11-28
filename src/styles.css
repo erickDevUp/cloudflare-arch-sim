@@ -143,16 +143,16 @@ kbd{border:1px solid var(--line-strong);border-radius:4px;background:var(--sheet
 .node-svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .node{user-select:none;cursor:grab;transition:opacity .2s;pointer-events:all}
 .node-hit{fill:transparent;stroke:none;pointer-events:all}
-.token-visual{pointer-events:none;filter:drop-shadow(0 5px 4px rgba(80,60,35,.18))}
-.token-face{stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round;pointer-events:none}
-.token-top{fill:var(--token,var(--orange))}
-.token-left{fill:color-mix(in srgb,var(--token,var(--orange)) 78%,#6f6961)}
-.token-right{fill:color-mix(in srgb,var(--token,var(--orange)) 62%,#6f6961)}
-.node[data-group="edge"]{--token:var(--orange);--c:#b65a31}
-.node[data-group="compute"]{--token:var(--green);--c:#4f7c43}
-.node[data-group="data"]{--token:var(--blue);--c:#536f91}
-.node[data-group="ai"]{--token:var(--violet);--c:#78559a}
-.node[data-group="external"]{--token:var(--mint);--c:#57745a}
+.token-visual{pointer-events:none;filter:drop-shadow(0 3px 3px rgba(80,60,35,.22))}
+.token-face{stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
+.token-top{fill:var(--top,#fde3a7)}
+.token-front{fill:var(--front,#fcdcbd)}
+.token-side{fill:var(--side,#d5b07a)}
+.node[data-group="edge"]{--top:#fde3a7;--front:#fcdcbd;--side:#d5b07a;--c:#d0683a}
+.node[data-group="compute"]{--top:#d6e5f6;--front:#e7ddf5;--side:#c9d8ec;--c:#536f91}
+.node[data-group="data"]{--top:#e7ddf5;--front:#fcdcbd;--side:#d9c9e8;--c:#78559a}
+.node[data-group="ai"]{--top:#dff0de;--front:#cfe3b2;--side:#bcd9b8;--c:#426837}
+.node[data-group="external"]{--top:#fde3a7;--front:#fcdcbd;--side:#d5b07a;--c:#d0683a}
 .node.sel .token-face{stroke:var(--green-ink);stroke-width:2}
 .node:focus-visible{outline:none}
 .node:focus-visible .token-face{stroke:var(--green-ink);stroke-width:2.4}
@@ -164,15 +164,16 @@ kbd{border:1px solid var(--line-strong);border-radius:4px;background:var(--sheet
 .phase-focus .edge:not(.phase-active){opacity:.16}
 @keyframes pulse{0%,100%{filter:drop-shadow(0 5px 4px rgba(208,104,58,.18))}50%{filter:drop-shadow(0 5px 9px rgba(208,104,58,.5))}}
 @keyframes saturate{from{opacity:.78}to{opacity:1}}
-.nicon{color:var(--c);pointer-events:none}
+.nicon{color:var(--ink);pointer-events:none}
 .nicon svg{width:100%;height:100%}
-.nrate{font:8px/1 "JetBrains Mono",ui-monospace,monospace;fill:var(--ink);text-anchor:middle;pointer-events:none}
-.nbar{fill:rgba(29,27,24,.14);pointer-events:none}
+.nrate{font:7.5px/1 "JetBrains Mono",ui-monospace,monospace;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.nbar{fill:rgba(29,27,24,.16);pointer-events:none}
 .nbar-fill{fill:var(--c);pointer-events:none;transition:width .25s,fill .25s}
 .nbar-fill.warm{fill:var(--rust)}
 .nbar-fill.hot,.nbar-fill.over{fill:#a63f2d}
-.nlabel{font:500 9.5px/1.2 "JetBrains Mono",ui-monospace,monospace;fill:var(--ink);text-anchor:middle;pointer-events:none}
-.nbadge{font:8px/1.3 "JetBrains Mono",ui-monospace,monospace;fill:var(--muted);text-anchor:middle;pointer-events:none}
+.nlabel{font:800 9px/1 "JetBrains Mono",ui-monospace,monospace;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.nrole{font:400 7px/1 "JetBrains Mono",ui-monospace,monospace;fill:var(--muted);text-anchor:middle;pointer-events:none}
+.nbadge{font:7.5px/1.3 "JetBrains Mono",ui-monospace,monospace;fill:var(--muted);text-anchor:middle;pointer-events:none}
 .nbadge.warn{fill:var(--rust)}
 .nbadge.bad{fill:#a63f2d;font-weight:700}
 .port{fill:var(--sheet);stroke:var(--ink);stroke-width:2;opacity:0;transition:opacity .15s;cursor:crosshair;pointer-events:all}
