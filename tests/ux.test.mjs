@@ -170,6 +170,10 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(html, /class="skip-link" href="#canvas-controls"/);
   assert.match(html, /id="header-tog-pal"[^>]*aria-controls="palette"[^>]*aria-expanded="true"/);
   assert.match(html, /id="header-tog-insp"[^>]*aria-controls="right-panel"[^>]*aria-expanded="true"/);
+  const paletteToggle = html.match(/<button id="header-tog-pal"[\s\S]*?<\/button>/)[0];
+  const inspectorToggle = html.match(/<button id="header-tog-insp"[\s\S]*?<\/button>/)[0];
+  assert.match(paletteToggle, /<path d="M10 3 5 8l5 5M5 8h8"\/>/);
+  assert.match(inspectorToggle, /<path d="M10 3 5 8l5 5M5 8h8"\/>/);
   assert.match(html, /<div class="stage-bar">\s*<div class="alerts"/);
   const header = html.match(/<header class="top">[\s\S]*?<\/header>/)[0];
   const lesson = html.match(/<section class="lesson-head"[\s\S]*?<\/section>/)[0];
@@ -217,6 +221,10 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(styles, /\.field input,\.field select\{[^}]*min-height:32px/);
   assert.match(styles, /\.sheet-head\{display:flex/);
   assert.match(styles, /\.app\.no-pal #header-tog-pal/);
+  assert.match(styles, /\.header-toggle\[aria-expanded="false"\] \.toggle-icon\{transform:scaleX\(-1\)\}/);
+  assert.match(styles, /#header-tog-pal\[aria-expanded="true"\] \.toggle-icon\{transform:scaleX\(-1\)\}/);
+  assert.match(styles, /#header-tog-pal\[aria-expanded="false"\] \.toggle-icon\{transform:none\}/);
+  assert.doesNotMatch(styles, /\.header-toggle\[aria-expanded="true"\] \.toggle-icon\{transform:rotate\(180deg\)\}/);
   assert.match(styles, /--rust-ink:#8f3f20/);
   assert.match(styles, /--metric-label:#3f3a34/);
   assert.match(styles, /outline:2px solid var\(--green-ink\)/);

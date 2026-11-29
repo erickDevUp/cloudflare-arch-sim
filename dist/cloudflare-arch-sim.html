@@ -77,7 +77,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   border:1px solid var(--line-strong);border-radius:999px;padding:0}
 .header-toggle:hover{background:var(--green)}
 .header-toggle .toggle-icon{width:12px;height:12px;transition:transform .18s}
-.header-toggle[aria-expanded="true"] .toggle-icon{transform:rotate(180deg)}
+.header-toggle[aria-expanded="false"] .toggle-icon{transform:scaleX(-1)}
+#header-tog-pal[aria-expanded="true"] .toggle-icon{transform:scaleX(-1)}
+#header-tog-pal[aria-expanded="false"] .toggle-icon{transform:none}
 
 .stage{display:flex;flex-direction:column;min-width:0;min-height:0;margin:0 16px 16px 0;border:1.6px solid var(--line);border-radius:14px;
   background:var(--sheet);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 22px -16px rgba(80,60,35,.35);overflow:hidden}
@@ -437,7 +439,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     <aside class="palette" id="palette" aria-label="Component palette">
       <div class="pal-head">
         <span>Components</span>
-        <button id="header-tog-pal" class="header-toggle" type="button" aria-label="Hide component palette" title="Hide component palette" aria-controls="palette" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+        <button id="header-tog-pal" class="header-toggle" type="button" aria-label="Hide component palette" title="Hide component palette" aria-controls="palette" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5M5 8h8"/></svg></button>
         <button id="close-palette" class="sheet-close" type="button" aria-label="Close components" title="Close components" hidden>&times;</button>
       </div>
       <input id="search" class="search" placeholder="Search components" autocomplete="off">
@@ -520,7 +522,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     <aside class="right" id="right-panel" aria-label="Costs and component inspector">
       <div class="sheet-head">
         <span>Costs &amp; inspector</span>
-        <button id="header-tog-insp" class="header-toggle" type="button" aria-label="Hide costs and inspector" title="Hide costs and inspector" aria-controls="right-panel" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+        <button id="header-tog-insp" class="header-toggle" type="button" aria-label="Hide costs and inspector" title="Hide costs and inspector" aria-controls="right-panel" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5M5 8h8"/></svg></button>
         <button id="close-inspector" class="sheet-close" type="button" aria-label="Close costs and inspector" title="Close costs and inspector" hidden>&times;</button>
       </div>
       <div class="cost-tabs" role="tablist" aria-label="Costs and component inspector">
