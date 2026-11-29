@@ -11,8 +11,13 @@
 <div class="app" id="app" data-theme="paper">
   <header class="top">
     <div class="brand">
-      <span class="logo">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c2.5-5 5-7 8-4s4 6 8-2"/><path d="M4 9h4M16 15h4"/></svg>
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none" stroke="#1d1b18" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="14,2 24,8 14,14 4,8" fill="#f7d79b"/>
+          <polygon points="4,8 14,14 14,25 4,19" fill="#e7b65e"/>
+          <polygon points="14,14 24,8 24,19 14,25" fill="#f4cc7a"/>
+          <path d="M14 14v11M4 8l10 6 10-6M14 2v12M9 5l10 6M19 5 9 11"/>
+        </svg>
       </span>
       <div>
         <b>Cloudflare <span>Architecture Lab</span></b>
@@ -25,14 +30,6 @@
       <div id="save-status" class="save-status sr-only" role="status" aria-live="polite" aria-atomic="true">Local only</div>
     </div>
 
-    <div class="top-actions" aria-label="Simulator actions">
-      <button id="tog-pal" class="ghost on" type="button" title="Show or hide the component palette" aria-controls="palette" aria-expanded="true">Components</button>
-      <button id="tog-insp" class="ghost on" type="button" title="Show or hide costs and the inspector" aria-controls="right-panel" aria-expanded="true">Costs</button>
-      <button id="reset-top" class="ghost" type="button" title="Reset time, spent and chaos; keeps the architecture">Reset</button>
-      <button id="fit" class="ghost" type="button">Fit view</button>
-      <button id="copy-link" class="ghost" type="button" title="Copy a shareable scenario link">Copy link</button>
-      <button id="copy-json" class="ghost" type="button" title="Copy the scenario JSON for agents">Copy JSON</button>
-    </div>
   </header>
 
   <div id="channel-error" class="channel-error" role="alert" hidden>
@@ -57,6 +54,10 @@
           <h1 id="lesson-title">Beauty store on Cloudflare</h1>
           <p id="lesson-subtitle">Follow each request, adjust capacities, and observe the modeled cost.</p>
         </div>
+        <div class="share-actions" aria-label="Scenario share actions">
+          <button id="copy-link" class="ghost" type="button" title="Copy a shareable scenario link">Copy link</button>
+          <button id="copy-json" class="ghost" type="button" title="Copy the scenario JSON for agents">Copy JSON</button>
+        </div>
       </section>
 
       <section class="metrics" aria-label="Live simulation metrics">
@@ -70,10 +71,13 @@
 
       <div class="canvas-wrap">
         <div class="alerts" id="alerts" role="status" aria-live="polite"></div>
-        <div class="canvas-controls" role="group" aria-label="Canvas playback controls">
+        <div class="canvas-controls" role="group" aria-label="Simulation and view controls">
+          <button id="start" class="canvas-pill primary" type="button" aria-label="Start simulation">Start simulation</button>
           <button id="repeat" class="canvas-pill" type="button" title="Repeat the current simulation from zero">Repeat</button>
-          <button id="start" class="canvas-pill primary" type="button" aria-label="Start simulation">Start</button>
           <button id="reset" class="canvas-pill" type="button" title="Reset time, spent and chaos; keeps the architecture">Reset</button>
+          <button id="fit" class="canvas-pill" type="button">Fit view</button>
+          <button id="tog-pal" class="canvas-pill panel-toggle" type="button" title="Show or hide the component palette" aria-controls="palette" aria-expanded="true">Components</button>
+          <button id="tog-insp" class="canvas-pill panel-toggle" type="button" title="Show or hide costs and the inspector" aria-controls="right-panel" aria-expanded="true">Costs</button>
         </div>
         <div class="canvas" id="canvas" tabindex="-1" role="group" aria-label="Architecture canvas" aria-describedby="canvas-help">
           <p id="canvas-help" class="sr-only">Tab to a node or connection, press Enter or Space to select it, and press Delete to remove it. Use the inspector Connect to control to add an edge without dragging.</p>

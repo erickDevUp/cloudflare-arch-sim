@@ -19,21 +19,19 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   --ink:#1d1b18;--muted:#6f6961;--green:#cfe3b2;--green-strong:#b2d491;--green-ink:#426837;
   --violet:#e7ddf5;--orange:#fcdcbd;--mint:#dff0de;--rust:#d0683a;--blue:#dce8f3;
   position:relative;display:flex;flex-direction:column;width:100%;height:100dvh;background:var(--paper);color:var(--ink);overflow:hidden}
-.top{display:grid;grid-template-columns:minmax(210px,.9fr) auto minmax(420px,1.5fr);align-items:center;gap:14px;
+.top{display:grid;grid-template-columns:minmax(210px,1fr) auto;align-items:center;gap:14px;
   min-height:58px;padding:8px 16px;border-bottom:1px solid var(--line-strong);background:var(--sheet);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 0 rgba(80,60,35,.07);position:relative;z-index:50}
 .brand{display:flex;align-items:center;gap:9px;min-width:0}
 .logo{width:34px;height:34px;border:1px solid var(--ink);border-radius:10px;display:grid;place-items:center;
-  background:var(--green);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.55);flex:none}
-.logo svg{width:21px;height:21px}
+  background:#f7d79b;color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.65);flex:none}
+.logo svg{width:23px;height:23px}
 .brand b{display:block;font-size:12px;letter-spacing:-.03em;white-space:nowrap}
 .brand b span{color:var(--green-ink)}
 .brand>div>span{display:block;max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:var(--muted)}
 .top-tools{display:flex;align-items:center;gap:8px;position:relative;min-width:0}
 .locale-pill{display:grid;place-items:center;min-width:27px;height:27px;border:1px solid var(--line-strong);border-radius:999px;
   background:var(--card);font-size:8px;font-weight:700;color:var(--ink)}
-.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:none}
-.top-actions::-webkit-scrollbar{display:none}
 .ghost{flex:none;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:999px;padding:5px 9px;font-size:9.5px;white-space:nowrap}
 .ghost:hover{background:var(--green)}
 .ghost.on{background:var(--green);border-color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),#1d1b18 1.5px 2.5px 0}
@@ -67,12 +65,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 
 .stage{display:flex;flex-direction:column;min-width:0;min-height:0;margin:0 16px 16px 0;border:1.6px solid var(--line);border-radius:14px;
   background:var(--sheet);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 22px -16px rgba(80,60,35,.35);overflow:hidden}
-.lesson-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 24px 16px}
+.lesson-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 24px 16px}
 .lesson-copy{min-width:0}
 .breadcrumb{font-size:12.5px;line-height:18.2px;font-weight:700;letter-spacing:.25px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
 .breadcrumb span{padding:0 8px;color:var(--line-strong)}
 .lesson-head h1{margin:0;font-size:30px;line-height:33.6px;letter-spacing:-.45px;font-weight:800}
 .lesson-head p{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:18.2px}
+.share-actions{display:flex;align-items:center;gap:6px;flex:none}
 .metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:0 24px 16px}
 .metric{min-width:0;padding:10px 11px;border:1.6px solid var(--line);border-radius:12px;background:var(--card);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 22px -16px rgba(80,60,35,.35)}
@@ -86,25 +85,31 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   background-color:var(--sheet);
   background-image:linear-gradient(rgba(111,105,97,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(111,105,97,.09) 1px,transparent 1px);
   background-size:24px 24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 22px -16px rgba(80,60,35,.35)}
-.canvas-controls{position:absolute;top:12px;right:12px;display:flex;gap:6px;z-index:5}
-.canvas-pill{background:var(--sheet);color:var(--ink);border:1px solid var(--line-strong);border-radius:999px;padding:6px 10px;font-size:9px}
+.canvas-controls{position:absolute;top:12px;right:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:calc(100% - 24px);z-index:5}
+.canvas-pill{background:var(--sheet);color:var(--ink);border:1px solid var(--line-strong);border-radius:999px;padding:7px 11px;font-size:9.5px;white-space:nowrap}
 .canvas-pill:hover{background:var(--green)}
-.canvas-pill.primary{background:var(--green);border-color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),#1d1b18 1.5px 2.5px 0;font-weight:700}
+.canvas-pill.primary{order:-1;background:var(--green);border:1.5px solid var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),#1d1b18 3px 3px 0;font-size:12px;font-weight:800;padding:9px 16px}
+.canvas-pill.primary:hover{background:var(--green-strong)}
+.canvas-pill.primary.on{background:var(--orange);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),#1d1b18 3px 3px 0}
+.panel-toggle{display:none}
 .canvas{position:absolute;inset:0;cursor:grab;min-width:300px}
 .canvas:active{cursor:grabbing}
 .canvas:focus-visible{outline-offset:-3px}
 .world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .edge-svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.edge{fill:none;stroke:#6f665c;stroke-width:1.8;transition:stroke .2s,opacity .2s;pointer-events:stroke;cursor:pointer}
+.edge-hit{fill:none;stroke:transparent;stroke-width:18;pointer-events:stroke;cursor:pointer}
+.edge{fill:none;stroke:#6f665c;stroke-width:1.8;transition:stroke .2s,opacity .2s;pointer-events:none}
 .bead{fill:#3f6f32;stroke:#294f22;stroke-width:1.2;transition:fill .2s,stroke .2s;pointer-events:none}
 .bead.hot{fill:#b5522f;stroke:#84391f}
 .edge.hot{stroke:#a84d28;stroke-width:2.2}
 .edge.temp{stroke:var(--green-ink);stroke-dasharray:5 4}
 .edge.idle{stroke:#857b6e;opacity:.65}
-.edge.sel,.edge:focus-visible{stroke:var(--green-ink);stroke-width:2.6}
+.edge.sel,.edge.focus,.edge-hit:hover + .edge{stroke:var(--green-ink);stroke-width:3}
+.edge-label-hit{fill:transparent;stroke:transparent;stroke-width:1;pointer-events:all;cursor:pointer}
+.edge-label-hit:hover,.edge-label-hit:focus-visible{fill:var(--green);stroke:var(--green-ink)}
 .edge-label{fill:#514b44;font:600 9px/1 "JetBrains Mono",ui-monospace,monospace;text-anchor:middle;dominant-baseline:middle;
   pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
-.edge-label.sel{fill:var(--green-ink);font-weight:700}
+.edge-label.sel,.edge-label-hit:hover + .edge-label,.edge-label-hit:focus-visible + .edge-label{fill:var(--green-ink);font-weight:700}
 .node-svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .node{user-select:none;cursor:grab;transition:opacity .2s;pointer-events:all}
 .node-hit{fill:transparent;stroke:none;pointer-events:all}
@@ -275,7 +280,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .sheet-scrim{position:absolute;inset:0;z-index:20;background:rgba(29,27,24,.42);backdrop-filter:blur(2px)}
 
 @media(max-width:1220px){
-  .top{grid-template-columns:minmax(190px,1fr) auto minmax(340px,1.4fr);gap:9px;padding-inline:12px}
+  .top{grid-template-columns:minmax(190px,1fr) auto;gap:9px;padding-inline:12px}
   .body{grid-template-columns:var(--pal,210px) minmax(0,1fr) var(--insp,292px)}
   .lesson-head{padding-inline:14px}
   .metrics{padding-inline:14px;gap:5px}
@@ -284,8 +289,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   .right{padding-right:12px}
 }
 @media(max-width:1020px){
-  .top{grid-template-columns:minmax(180px,1fr) auto;grid-template-areas:"brand tools" "actions actions";gap:7px 10px;padding-block:7px}
-  .brand{grid-area:brand}.top-tools{grid-area:tools}.top-actions{grid-area:actions;justify-content:flex-start}
+  .top{grid-template-columns:minmax(180px,1fr) auto;gap:7px 10px;padding-block:7px}
   .body{grid-template-columns:var(--pal,188px) minmax(0,1fr) var(--insp,270px)}
   .lesson-head h1{font-size:21px}
   .lesson-head p{font-size:8.5px}
@@ -302,9 +306,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 }
 @media(max-width:700px){
   .top{display:flex;flex-wrap:wrap;gap:7px 9px;min-height:0;padding:8px 10px}
-  .brand{flex:1 1 100%;order:1}.brand b{font-size:11px}.brand>div>span{max-width:260px}
-  .logo{width:29px;height:29px;border-radius:8px}.logo svg{width:18px;height:18px}
-  .top-tools{order:2;margin-left:auto}.top-actions{order:3;width:100%;justify-content:flex-start;padding-bottom:2px}
+  .brand{flex:1 1 auto;order:1}.brand b{font-size:11px}.brand>div>span{max-width:220px}
+  .logo{width:29px;height:29px;border-radius:8px}.logo svg{width:19px;height:19px}
+  .top-tools{order:2;margin-left:auto}
   .ghost{font-size:8.5px;padding:5px 8px}
   .body{display:block;position:relative;min-height:0}
   .stage{height:100%;margin:0;border-radius:0;border-left:0;border-right:0;border-bottom:0;box-shadow:none;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
@@ -319,12 +323,17 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     border:1px solid var(--line-strong);border-radius:999px;font-size:18px;line-height:1}
   .app.mobile .pal-grid{grid-template-columns:1fr 1fr;gap:5px}
   .app.mobile .pal-item{min-height:39px;font-size:9px;border-color:var(--line)}
-  .lesson-head{padding:12px 12px 9px;gap:8px}
+  .lesson-head{padding:12px 12px 9px;gap:8px;flex-wrap:wrap}
+  .lesson-copy{flex:1 1 220px}
   .breadcrumb{font-size:7px;margin-bottom:4px}.lesson-head h1{font-size:19px}.lesson-head p{font-size:8px;line-height:1.4;max-width:250px}
+  .share-actions{width:100%;justify-content:flex-start}
   .metrics{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 9px;overflow:visible}
   .metric{flex:1 1 calc(50% - 6px);min-width:0;padding:7px 9px}
   .metric b{font-size:10px;white-space:nowrap;overflow:visible;text-overflow:clip}
   .canvas-wrap{margin:0 8px;min-height:220px;border-radius:10px}
+  .canvas-controls{left:8px;right:8px;top:8px;max-width:none;justify-content:flex-start}
+  .canvas-pill.primary{font-size:11px;padding:8px 12px}
+  .panel-toggle{display:inline-flex}
   .canvas-legend{left:8px;bottom:8px;gap:8px;font-size:7px;padding:4px 6px}
   .stage-bar{padding:7px 9px 5px;gap:6px}
   .chaos{order:3;width:100%;padding-top:2px}.chaos-btn{font-size:8px;padding:4px 7px}
@@ -348,8 +357,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 <div class="app" id="app" data-theme="paper">
   <header class="top">
     <div class="brand">
-      <span class="logo">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c2.5-5 5-7 8-4s4 6 8-2"/><path d="M4 9h4M16 15h4"/></svg>
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none" stroke="#1d1b18" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="14,2 24,8 14,14 4,8" fill="#f7d79b"/>
+          <polygon points="4,8 14,14 14,25 4,19" fill="#e7b65e"/>
+          <polygon points="14,14 24,8 24,19 14,25" fill="#f4cc7a"/>
+          <path d="M14 14v11M4 8l10 6 10-6M14 2v12M9 5l10 6M19 5 9 11"/>
+        </svg>
       </span>
       <div>
         <b>Cloudflare <span>Architecture Lab</span></b>
@@ -362,14 +376,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
       <div id="save-status" class="save-status sr-only" role="status" aria-live="polite" aria-atomic="true">Local only</div>
     </div>
 
-    <div class="top-actions" aria-label="Simulator actions">
-      <button id="tog-pal" class="ghost on" type="button" title="Show or hide the component palette" aria-controls="palette" aria-expanded="true">Components</button>
-      <button id="tog-insp" class="ghost on" type="button" title="Show or hide costs and the inspector" aria-controls="right-panel" aria-expanded="true">Costs</button>
-      <button id="reset-top" class="ghost" type="button" title="Reset time, spent and chaos; keeps the architecture">Reset</button>
-      <button id="fit" class="ghost" type="button">Fit view</button>
-      <button id="copy-link" class="ghost" type="button" title="Copy a shareable scenario link">Copy link</button>
-      <button id="copy-json" class="ghost" type="button" title="Copy the scenario JSON for agents">Copy JSON</button>
-    </div>
   </header>
 
   <div id="channel-error" class="channel-error" role="alert" hidden>
@@ -394,6 +400,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
           <h1 id="lesson-title">Beauty store on Cloudflare</h1>
           <p id="lesson-subtitle">Follow each request, adjust capacities, and observe the modeled cost.</p>
         </div>
+        <div class="share-actions" aria-label="Scenario share actions">
+          <button id="copy-link" class="ghost" type="button" title="Copy a shareable scenario link">Copy link</button>
+          <button id="copy-json" class="ghost" type="button" title="Copy the scenario JSON for agents">Copy JSON</button>
+        </div>
       </section>
 
       <section class="metrics" aria-label="Live simulation metrics">
@@ -407,10 +417,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 
       <div class="canvas-wrap">
         <div class="alerts" id="alerts" role="status" aria-live="polite"></div>
-        <div class="canvas-controls" role="group" aria-label="Canvas playback controls">
+        <div class="canvas-controls" role="group" aria-label="Simulation and view controls">
+          <button id="start" class="canvas-pill primary" type="button" aria-label="Start simulation">Start simulation</button>
           <button id="repeat" class="canvas-pill" type="button" title="Repeat the current simulation from zero">Repeat</button>
-          <button id="start" class="canvas-pill primary" type="button" aria-label="Start simulation">Start</button>
           <button id="reset" class="canvas-pill" type="button" title="Reset time, spent and chaos; keeps the architecture">Reset</button>
+          <button id="fit" class="canvas-pill" type="button">Fit view</button>
+          <button id="tog-pal" class="canvas-pill panel-toggle" type="button" title="Show or hide the component palette" aria-controls="palette" aria-expanded="true">Components</button>
+          <button id="tog-insp" class="canvas-pill panel-toggle" type="button" title="Show or hide costs and the inspector" aria-controls="right-panel" aria-expanded="true">Costs</button>
         </div>
         <div class="canvas" id="canvas" tabindex="-1" role="group" aria-label="Architecture canvas" aria-describedby="canvas-help">
           <p id="canvas-help" class="sr-only">Tab to a node or connection, press Enter or Space to select it, and press Delete to remove it. Use the inspector Connect to control to add an edge without dragging.</p>
@@ -3213,25 +3226,28 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       if (!a || !b) return;
       const x1 = a.x + 92, y1 = a.y + 28, x2 = b.x, y2 = b.y + 28;
       const d = 'M' + x1 + ',' + y1 + ' C' + (x1 + 46) + ',' + y1 + ' ' + (x2 - 46) + ',' + y2 + ' ' + x2 + ',' + y2;
-      const path = document.createElementNS(NS, 'path');
       const selected = edgeSelected(e);
+      const choose = ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        selectEdge(e, true);
+      };
+      const inset = Math.min(14, Math.abs(x2 - x1) / 4);
+      const direction = Math.sign(x2 - x1) || 1;
+      const hx1 = x1 + direction * inset, hx2 = x2 - direction * inset;
+      const bend = Math.min(46, Math.abs(hx2 - hx1) / 2);
+      const hit = document.createElementNS(NS, 'path');
+      hit.setAttribute('d', 'M' + hx1 + ',' + y1 + ' C' + (hx1 + direction * bend) + ',' + y1 + ' ' + (hx2 - direction * bend) + ',' + y2 + ' ' + hx2 + ',' + y2);
+      hit.setAttribute('class', 'edge-hit');
+      hit.setAttribute('aria-hidden', 'true');
+      hit.addEventListener('pointerdown', choose);
+      g.appendChild(hit);
+      const path = document.createElementNS(NS, 'path');
       path.setAttribute('d', d);
       path.setAttribute('class', 'edge' + (selected ? ' sel' : ''));
       path.setAttribute('data-from', e.from);
       path.setAttribute('data-to', e.to);
-      path.setAttribute('tabindex', '0');
-      path.setAttribute('role', 'button');
-      path.setAttribute('aria-label', 'Connection from ' + nname(a) + ' to ' + nname(b) + ', ' + edgeWeight(e) + ' percent. Press Enter to select, Delete to remove.');
-      path.addEventListener('pointerdown', ev => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        selectEdge(e, true);
-      });
-      path.addEventListener('keydown', ev => {
-        if (ev.key !== 'Enter' && ev.key !== ' ') return;
-        ev.preventDefault();
-        selectEdge(e, true);
-      });
+      path.addEventListener('pointerdown', choose);
       g.appendChild(path);
       const len = path.getTotalLength();
       const pool = Math.min(64, Math.max(8, Math.ceil(len / 4) + 2));
@@ -3246,12 +3262,32 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       }
       const label = document.createElementNS(NS, 'text');
       const mid = path.getPointAtLength(len / 2);
+      const labelHit = document.createElementNS(NS, 'rect');
+      labelHit.setAttribute('x', mid.x - 25);
+      labelHit.setAttribute('y', mid.y - 20);
+      labelHit.setAttribute('width', 50);
+      labelHit.setAttribute('height', 22);
+      labelHit.setAttribute('rx', 8);
+      labelHit.setAttribute('class', 'edge-label-hit');
+      labelHit.setAttribute('tabindex', '0');
+      labelHit.setAttribute('role', 'button');
+      labelHit.setAttribute('aria-label', 'Connection from ' + nname(a) + ' to ' + nname(b) + ', ' + edgeWeight(e) + ' percent. Press Enter to select, Delete to remove.');
+      labelHit.addEventListener('pointerdown', choose);
+      labelHit.addEventListener('focus', () => path.classList.add('focus'));
+      labelHit.addEventListener('blur', () => path.classList.remove('focus'));
+      labelHit.addEventListener('keydown', ev => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        ev.preventDefault();
+        selectEdge(e, true);
+      });
+      g.appendChild(labelHit);
       label.setAttribute('x', mid.x);
       label.setAttribute('y', mid.y - 8);
       label.setAttribute('class', 'edge-label' + (selected ? ' sel' : ''));
       label.textContent = edgeWeight(e) + '%';
+      label.addEventListener('pointerdown', choose);
       g.appendChild(label);
-      state.edgeEls.push({ path, dots, label, len, pts: samplePath(path, len), from: e.from, to: e.to, weight: edgeWeight(e) });
+      state.edgeEls.push({ path, hit, dots, label, labelHit, len, pts: samplePath(path, len), from: e.from, to: e.to, weight: edgeWeight(e) });
     });
   }
 
@@ -3857,7 +3893,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
     setTab('components');
     if (revealInspector && mobile.matches) openMobileSheet('right', true);
     const current = state.edgeEls.find(e => e.from === edge.from && e.to === edge.to);
-    if (current) current.path.focus({ preventScroll: true });
+    if (current) current.labelHit.focus({ preventScroll: true });
   }
 
   function deleteSelected() {
@@ -4008,7 +4044,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
 
   $('#search').addEventListener('input', renderPalette);
   function syncRunControl() {
-    $('#start').textContent = state.running ? 'Pause' : 'Start';
+    $('#start').textContent = state.running ? 'Pause simulation' : 'Start simulation';
     $('#start').setAttribute('aria-label', state.running ? 'Pause simulation' : 'Start simulation');
     $('#start').classList.toggle('on', state.running);
   }
@@ -4046,7 +4082,6 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   $('#start').addEventListener('click', () => setRunning(!state.running));
   $('#reset').addEventListener('click', resetSim);
   $('#repeat').addEventListener('click', resetSim);
-  $('#reset-top').addEventListener('click', resetSim);
   function speedEq(v) {
     if (v < 60) return '1s = ' + v + 's';
     if (v < 3600) return '1s = ' + (Math.round(v / 6) / 10) + 'm';

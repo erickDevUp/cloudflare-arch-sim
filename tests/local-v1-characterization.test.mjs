@@ -496,7 +496,18 @@ test('DOM edge inspector edits shares and animates 90/10 while zero stays idle',
   assert.equal(state.nodes.secondary.lambda, 1);
   assert.equal(state.nodes.off.lambda, 0);
   assert.deepEqual(edgeLayer.children.filter(el => el.getAttribute('class') === 'edge-label').map(el => el.textContent), ['90%', '10%', '0%']);
+  const hitPath = edgeLayer.children.find(el => el.getAttribute('class') === 'edge-hit');
+  const labelHit = edgeLayer.children.find(el => el.getAttribute('class') === 'edge-label-hit');
+  assert.match(hitPath.getAttribute('d'), /^M126,48/);
+  assert.match(hitPath.getAttribute('d'), /206,48$/);
+  assert.equal(labelHit.getAttribute('width'), '50');
+  assert.equal(labelHit.getAttribute('height'), '22');
 
+  hitPath.dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} });
+  assert.match(inspector.innerHTML, /Share %/);
+  edgeLayer.children.find(el => el.getAttribute('class').indexOf('edge-label') === 0 && el.textContent === '90%')
+    .dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} });
+  assert.match(inspector.innerHTML, /Share %/);
   edgePath(edgeLayer, 'source', 'main').dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} });
   assert.match(inspector.innerHTML, /Share %/);
   shareInput.value = '101';

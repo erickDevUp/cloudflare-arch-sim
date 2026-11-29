@@ -233,25 +233,28 @@
       if (!a || !b) return;
       const x1 = a.x + 92, y1 = a.y + 28, x2 = b.x, y2 = b.y + 28;
       const d = 'M' + x1 + ',' + y1 + ' C' + (x1 + 46) + ',' + y1 + ' ' + (x2 - 46) + ',' + y2 + ' ' + x2 + ',' + y2;
-      const path = document.createElementNS(NS, 'path');
       const selected = edgeSelected(e);
+      const choose = ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        selectEdge(e, true);
+      };
+      const inset = Math.min(14, Math.abs(x2 - x1) / 4);
+      const direction = Math.sign(x2 - x1) || 1;
+      const hx1 = x1 + direction * inset, hx2 = x2 - direction * inset;
+      const bend = Math.min(46, Math.abs(hx2 - hx1) / 2);
+      const hit = document.createElementNS(NS, 'path');
+      hit.setAttribute('d', 'M' + hx1 + ',' + y1 + ' C' + (hx1 + direction * bend) + ',' + y1 + ' ' + (hx2 - direction * bend) + ',' + y2 + ' ' + hx2 + ',' + y2);
+      hit.setAttribute('class', 'edge-hit');
+      hit.setAttribute('aria-hidden', 'true');
+      hit.addEventListener('pointerdown', choose);
+      g.appendChild(hit);
+      const path = document.createElementNS(NS, 'path');
       path.setAttribute('d', d);
       path.setAttribute('class', 'edge' + (selected ? ' sel' : ''));
       path.setAttribute('data-from', e.from);
       path.setAttribute('data-to', e.to);
-      path.setAttribute('tabindex', '0');
-      path.setAttribute('role', 'button');
-      path.setAttribute('aria-label', 'Connection from ' + nname(a) + ' to ' + nname(b) + ', ' + edgeWeight(e) + ' percent. Press Enter to select, Delete to remove.');
-      path.addEventListener('pointerdown', ev => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        selectEdge(e, true);
-      });
-      path.addEventListener('keydown', ev => {
-        if (ev.key !== 'Enter' && ev.key !== ' ') return;
-        ev.preventDefault();
-        selectEdge(e, true);
-      });
+      path.addEventListener('pointerdown', choose);
       g.appendChild(path);
       const len = path.getTotalLength();
       const pool = Math.min(64, Math.max(8, Math.ceil(len / 4) + 2));
@@ -266,12 +269,32 @@
       }
       const label = document.createElementNS(NS, 'text');
       const mid = path.getPointAtLength(len / 2);
+      const labelHit = document.createElementNS(NS, 'rect');
+      labelHit.setAttribute('x', mid.x - 25);
+      labelHit.setAttribute('y', mid.y - 20);
+      labelHit.setAttribute('width', 50);
+      labelHit.setAttribute('height', 22);
+      labelHit.setAttribute('rx', 8);
+      labelHit.setAttribute('class', 'edge-label-hit');
+      labelHit.setAttribute('tabindex', '0');
+      labelHit.setAttribute('role', 'button');
+      labelHit.setAttribute('aria-label', 'Connection from ' + nname(a) + ' to ' + nname(b) + ', ' + edgeWeight(e) + ' percent. Press Enter to select, Delete to remove.');
+      labelHit.addEventListener('pointerdown', choose);
+      labelHit.addEventListener('focus', () => path.classList.add('focus'));
+      labelHit.addEventListener('blur', () => path.classList.remove('focus'));
+      labelHit.addEventListener('keydown', ev => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        ev.preventDefault();
+        selectEdge(e, true);
+      });
+      g.appendChild(labelHit);
       label.setAttribute('x', mid.x);
       label.setAttribute('y', mid.y - 8);
       label.setAttribute('class', 'edge-label' + (selected ? ' sel' : ''));
       label.textContent = edgeWeight(e) + '%';
+      label.addEventListener('pointerdown', choose);
       g.appendChild(label);
-      state.edgeEls.push({ path, dots, label, len, pts: samplePath(path, len), from: e.from, to: e.to, weight: edgeWeight(e) });
+      state.edgeEls.push({ path, hit, dots, label, labelHit, len, pts: samplePath(path, len), from: e.from, to: e.to, weight: edgeWeight(e) });
     });
   }
 
@@ -877,7 +900,7 @@
     setTab('components');
     if (revealInspector && mobile.matches) openMobileSheet('right', true);
     const current = state.edgeEls.find(e => e.from === edge.from && e.to === edge.to);
-    if (current) current.path.focus({ preventScroll: true });
+    if (current) current.labelHit.focus({ preventScroll: true });
   }
 
   function deleteSelected() {
@@ -1028,7 +1051,7 @@
 
   $('#search').addEventListener('input', renderPalette);
   function syncRunControl() {
-    $('#start').textContent = state.running ? 'Pause' : 'Start';
+    $('#start').textContent = state.running ? 'Pause simulation' : 'Start simulation';
     $('#start').setAttribute('aria-label', state.running ? 'Pause simulation' : 'Start simulation');
     $('#start').classList.toggle('on', state.running);
   }
@@ -1066,7 +1089,6 @@
   $('#start').addEventListener('click', () => setRunning(!state.running));
   $('#reset').addEventListener('click', resetSim);
   $('#repeat').addEventListener('click', resetSim);
-  $('#reset-top').addEventListener('click', resetSim);
   function speedEq(v) {
     if (v < 60) return '1s = ' + v + 's';
     if (v < 3600) return '1s = ' + (Math.round(v / 6) / 10) + 'm';
