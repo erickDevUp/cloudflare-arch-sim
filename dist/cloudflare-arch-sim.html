@@ -113,16 +113,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .edge.temp{stroke:var(--green-ink);stroke-dasharray:5 4}
 .edge.idle{stroke:#857b6e;opacity:.65}
 .edge.sel,.edge.focus,.edge-hit:hover + .edge{stroke:var(--green-ink);stroke-width:3}
-.edge-label-hit{fill:transparent;stroke:transparent;stroke-width:1;pointer-events:all;cursor:pointer}
-.edge-label-hit:hover,.edge-label-hit:focus-visible{fill:var(--green);stroke:var(--green-ink)}
+.edge-label-hit{fill:transparent;stroke:transparent;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:all;cursor:pointer}
+.edge-label-hit:hover,.edge-label-hit:focus,.edge-label-hit.focus{fill:var(--green);stroke:var(--green-ink);stroke-width:2}
 .edge-label{fill:#514b44;font:600 11px/1 "JetBrains Mono",ui-monospace,monospace;text-anchor:middle;dominant-baseline:middle;
   pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
-.edge-label.sel,.edge-label-hit:hover + .edge-label,.edge-label-hit:focus-visible + .edge-label{fill:var(--green-ink);font-weight:700}
+.edge-label.sel,.edge-label-hit:hover + .edge-label,.edge-label-hit:focus + .edge-label,.edge-label-hit.focus + .edge-label{fill:var(--green-ink);font-weight:700}
 .node-svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .node{user-select:none;cursor:grab;transition:opacity .2s;pointer-events:all}
 .node-hit{fill:transparent;stroke:none;pointer-events:all}
 .token-visual{pointer-events:none;filter:drop-shadow(0 3px 3px rgba(80,60,35,.22))}
-.token-face{stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
+.token-face{stroke:var(--ink);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
 .token-top{fill:var(--top,#fde3a7)}
 .token-front{fill:var(--front,#fcdcbd)}
 .token-side{fill:var(--side,#d5b07a)}
@@ -132,8 +132,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .node[data-group="ai"]{--top:#dff0de;--front:#cfe3b2;--side:#bcd9b8;--c:#426837}
 .node[data-group="external"]{--top:#fde3a7;--front:#fcdcbd;--side:#d5b07a;--c:#d0683a}
 .node.sel .token-face{stroke:var(--green-ink);stroke-width:2}
-.node:focus-visible{outline:none}
-.node:focus-visible .token-face{stroke:var(--green-ink);stroke-width:2.4}
+.node:focus,.node.focus{outline:none}
+.node-focus-ring{fill:none;stroke:transparent;stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none}
+.node:focus .token-face,.node.focus .token-face{stroke:var(--green-ink);stroke-width:2.4}
+.node:focus .node-focus-ring,.node.focus .node-focus-ring{stroke:var(--green-ink)}
 .nbox.warm .token-face{stroke:var(--rust)}
 .nbox.hot .token-face{stroke:var(--rust);stroke-width:1.8}
 .node.hit .token-visual{animation:pulse 1s infinite}
@@ -182,7 +184,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .zoombar button:hover{background:var(--green)}
 .zoombar span{font:8.5px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);min-width:32px;text-align:center}
 
-.alerts{position:absolute;top:11px;left:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-start;pointer-events:none;z-index:6}
+.alerts{position:static;order:-1;flex-basis:100%;display:flex;flex-direction:column;gap:5px;align-items:flex-start;pointer-events:none;z-index:6}
 .alert{font:700 10.5px/1.25 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.03em;padding:7px 9px;border-radius:7px;
   background:var(--orange);color:var(--ink);border:1px solid var(--rust);box-shadow:0 10px 22px -16px rgba(80,60,35,.35)}
 .alert.warn{background:var(--violet);border-color:#8c6ba7}
@@ -324,7 +326,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   .metrics{overflow-x:auto;grid-template-columns:repeat(6,minmax(86px,1fr));scrollbar-width:none}
   .stage-bar{gap:6px;padding-inline:10px}
   .chaos{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
-  .alerts{top:104px}
 }
 @media(max-width:860px){
   .body{grid-template-columns:var(--pal,164px) minmax(0,1fr) var(--insp,244px)}
@@ -365,7 +366,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   .canvas-pill{min-height:38px;font-size:10.5px;padding:8px 11px}
   .canvas-pill.primary{min-height:42px;font-size:11.5px;padding:9px 13px}
   .panel-toggle{display:inline-flex;min-height:40px}
-  .alerts{top:104px}
+  .speeds input{min-height:36px;width:56px}
   .canvas-legend{left:8px;bottom:8px;gap:8px;font-size:9px;padding:4px 6px}
   .stage-bar{padding:7px 9px 5px;gap:6px}
   .chaos{order:3;width:100%;padding-top:2px}.chaos-btn{font-size:10.5px;min-height:34px;padding:6px 8px}
@@ -452,7 +453,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
       </section>
 
       <div class="canvas-wrap">
-        <div class="alerts" id="alerts" role="status" aria-live="polite"></div>
         <div class="canvas-controls" id="canvas-controls" tabindex="-1" role="group" aria-label="Simulation and view controls">
           <button id="start" class="canvas-pill primary" type="button" aria-label="Start simulation">Start simulation</button>
           <button id="reset" class="canvas-pill" type="button" title="Reset time, spent and chaos; keeps the architecture">Reset</button>
@@ -472,6 +472,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
       </div>
 
       <div class="stage-bar">
+        <div class="alerts" id="alerts" role="status" aria-live="polite"></div>
         <div class="toolbar">
           <div class="speed-field">
             <div class="speeds">
@@ -3312,8 +3313,14 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       labelTip.textContent = 'Click to edit traffic share';
       labelHit.appendChild(labelTip);
       labelHit.addEventListener('pointerdown', choose);
-      labelHit.addEventListener('focus', () => path.classList.add('focus'));
-      labelHit.addEventListener('blur', () => path.classList.remove('focus'));
+      labelHit.addEventListener('focus', () => {
+        labelHit.classList.add('focus');
+        path.classList.add('focus');
+      });
+      labelHit.addEventListener('blur', () => {
+        labelHit.classList.remove('focus');
+        path.classList.remove('focus');
+      });
       labelHit.addEventListener('keydown', ev => {
         if (ev.key !== 'Enter' && ev.key !== ' ') return;
         ev.preventDefault();
@@ -3395,6 +3402,17 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       const role = { edge: 'edge', compute: 'compute', data: 'data', ai: 'AI', external: 'external' }[def.group] || '';
       const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic' };
       const faceName = n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
+      const compact = state.zoom < 0.65;
+      const screenScale = 1 / Math.max(state.zoom, 0.01);
+      const labelX = compact ? 48 : 26;
+      const labelY = compact ? 24 * screenScale : 62;
+      const roleY = compact ? 34 * screenScale : 74;
+      const barY = compact ? 40 * screenScale : 91;
+      const barHeight = compact ? 3 * screenScale : 4;
+      const badgeY = compact ? 49 * screenScale : 108;
+      const labelSize = compact ? 10 * screenScale : 9;
+      const roleSize = compact ? 8 * screenScale : 7;
+      const badgeSize = compact ? 9 * screenScale : 8.5;
       el.innerHTML =
         '<rect class="node-hit" x="-6" y="-6" width="108" height="126"/>' +
         '<g class="nbox ' + cls + '" style="--c:' + groupColor(n.type) + '">' +
@@ -3403,19 +3421,22 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
             '<polygon class="token-face token-front" points="4,28 48,52 48,100 4,76"/>' +
             '<polygon class="token-face token-side" points="48,52 92,28 92,76 48,100"/>' +
             '<svg class="nicon" x="38" y="18" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + iconInner + '</svg>' +
-            (def.source ? '<text class="nrate" x="78" y="17">' + Math.round(r.lambda) + '/s</text>' : '') +
-            '<text class="nlabel" x="26" y="62">' + esc(faceName) + '</text>' +
-            '<text class="nrole" x="26" y="74">' + esc(role) + '</text>' +
-            '<rect class="nbar" x="22" y="91" width="52" height="4" rx="2"/>' +
-            '<rect class="nbar-fill ' + barCls + '" x="22" y="91" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="4" rx="2"/>' +
-            '<text class="nbadge ' + bcls + '" x="48" y="108">' + badge(n, r) + '</text>' +
+            (def.source ? '<text class="nrate" x="78" y="17" style="font-size:' + (compact ? 8 * screenScale : 8) + 'px">' + Math.round(r.lambda) + '/s</text>' : '') +
+            '<text class="nlabel" x="' + labelX + '" y="' + labelY + '" style="font-size:' + labelSize + 'px">' + esc(faceName) + '</text>' +
+            '<text class="nrole" x="' + labelX + '" y="' + roleY + '" style="font-size:' + roleSize + 'px">' + esc(role) + '</text>' +
+            '<rect class="nbar" x="22" y="' + barY + '" width="52" height="' + barHeight + '" rx="2"/>' +
+            '<rect class="nbar-fill ' + barCls + '" x="22" y="' + barY + '" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="' + barHeight + '" rx="2"/>' +
+            '<text class="nbadge ' + bcls + '" x="48" y="' + badgeY + '" style="font-size:' + badgeSize + 'px">' + badge(n, r, compact) + '</text>' +
           '</g>' +
         '</g>' +
-        '<circle class="port" cx="92" cy="28" r="6" data-port="1"/>';
+        '<circle class="port" cx="92" cy="28" r="6" data-port="1"/>' +
+        '<rect class="node-focus-ring" x="-12" y="-12" width="120" height="164" rx="14"/>';
       layer.appendChild(el);
     });
     $$('.node').forEach(el => {
       el.addEventListener('pointerdown', onNodeDown);
+      el.addEventListener('focus', () => el.classList.add('focus'));
+      el.addEventListener('blur', () => el.classList.remove('focus'));
       el.addEventListener('keydown', ev => {
         if (ev.key !== 'Enter' && ev.key !== ' ') return;
         ev.preventDefault();
@@ -3425,21 +3446,29 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
     $$('.port').forEach(p => { p.addEventListener('pointerdown', onPortDown); });
     if (focusId) {
       const next = Array.from(layer.children).find(el => el.dataset.id === focusId);
-      if (next) next.focus({ preventScroll: true });
+      if (next) {
+        next.focus({ preventScroll: true });
+        syncSvgFocus();
+      }
     }
   }
 
-  function badge(n, r) {
-    if (typeOf(n).source) return Math.round(r.lambda || 0) + '/s in';
+  function syncSvgFocus() {
+    $$('.node').forEach(el => el.classList.toggle('focus', document.activeElement === el));
+    $$('.edge-label-hit').forEach(el => el.classList.toggle('focus', document.activeElement === el));
+  }
+
+  function badge(n, r, compact) {
+    if (typeOf(n).source) return compact ? Math.round(r.lambda || 0) + '/s' : Math.round(r.lambda || 0) + '/s in';
     if (!r || !r.lambda) return 'idle';
     const pct = Math.round((r.util || 0) * 100);
-    if (n.type === 'queues' && (r.drops || 0) > 0) return 'EXPIRY ' + (r.drops || 0).toFixed(1) + '/s';
-    if (n.type === 'queues' && (r.backlog || 0) > 0) return 'BACKLOG ' + Math.round(r.backlog).toLocaleString();
-    if (n.type === 'durable_objects' && r.overloaded) return 'OVERLOADED ' + pct + '%';
+    if (n.type === 'queues' && (r.drops || 0) > 0) return compact ? 'DROP ' + (r.drops || 0).toFixed(1) + '/s' : 'EXPIRY ' + (r.drops || 0).toFixed(1) + '/s';
+    if (n.type === 'queues' && (r.backlog || 0) > 0) return compact ? 'Q ' + Math.round(r.backlog).toLocaleString() : 'BACKLOG ' + Math.round(r.backlog).toLocaleString();
+    if (n.type === 'durable_objects' && r.overloaded) return compact ? 'OVER ' + pct + '%' : 'OVERLOADED ' + pct + '%';
     if ((r.err || 0) > 0) return 'ERR ' + Math.round(r.err * 100) + '%';
-    if (r.util >= 1) return 'SATURATED ' + pct + '%';
-    if (r.util > 0.9) return 'LOAD ' + pct + '%';
-    return 'LOAD ' + pct + '% \u00b7 ' + r.lambda.toFixed(1) + '/s';
+    if (r.util >= 1) return compact ? 'SAT ' + pct + '%' : 'SATURATED ' + pct + '%';
+    if (r.util > 0.9) return compact ? pct + '%' : 'LOAD ' + pct + '%';
+    return compact ? pct + '% \u00b7 ' + Math.round(r.lambda) + '/s' : 'LOAD ' + pct + '% \u00b7 ' + r.lambda.toFixed(1) + '/s';
   }
 
   function nname(n) { return n.alias || typeOf(n).name; }
@@ -3957,7 +3986,10 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
     setTab('components');
     if (revealInspector && mobile.matches) openMobileSheet('right', true);
     const current = state.edgeEls.find(e => e.from === edge.from && e.to === edge.to);
-    if (current) current.labelHit.focus({ preventScroll: true });
+    if (current) {
+      current.labelHit.focus({ preventScroll: true });
+      syncSvgFocus();
+    }
   }
 
   function deleteSelected() {
@@ -4210,6 +4242,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
 
   let refocusing = false;
   document.addEventListener('keydown', ev => {
+    if (ev.key === 'Tab') requestAnimationFrame(syncSvgFocus);
     if (ev.key === 'Escape' && openSheet) {
       ev.preventDefault();
       closeMobileSheet();

@@ -105,16 +105,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .edge.temp{stroke:var(--green-ink);stroke-dasharray:5 4}
 .edge.idle{stroke:#857b6e;opacity:.65}
 .edge.sel,.edge.focus,.edge-hit:hover + .edge{stroke:var(--green-ink);stroke-width:3}
-.edge-label-hit{fill:transparent;stroke:transparent;stroke-width:1;pointer-events:all;cursor:pointer}
-.edge-label-hit:hover,.edge-label-hit:focus-visible{fill:var(--green);stroke:var(--green-ink)}
+.edge-label-hit{fill:transparent;stroke:transparent;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:all;cursor:pointer}
+.edge-label-hit:hover,.edge-label-hit:focus,.edge-label-hit.focus{fill:var(--green);stroke:var(--green-ink);stroke-width:2}
 .edge-label{fill:#514b44;font:600 11px/1 "JetBrains Mono",ui-monospace,monospace;text-anchor:middle;dominant-baseline:middle;
   pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
-.edge-label.sel,.edge-label-hit:hover + .edge-label,.edge-label-hit:focus-visible + .edge-label{fill:var(--green-ink);font-weight:700}
+.edge-label.sel,.edge-label-hit:hover + .edge-label,.edge-label-hit:focus + .edge-label,.edge-label-hit.focus + .edge-label{fill:var(--green-ink);font-weight:700}
 .node-svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .node{user-select:none;cursor:grab;transition:opacity .2s;pointer-events:all}
 .node-hit{fill:transparent;stroke:none;pointer-events:all}
 .token-visual{pointer-events:none;filter:drop-shadow(0 3px 3px rgba(80,60,35,.22))}
-.token-face{stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
+.token-face{stroke:var(--ink);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
 .token-top{fill:var(--top,#fde3a7)}
 .token-front{fill:var(--front,#fcdcbd)}
 .token-side{fill:var(--side,#d5b07a)}
@@ -124,8 +124,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .node[data-group="ai"]{--top:#dff0de;--front:#cfe3b2;--side:#bcd9b8;--c:#426837}
 .node[data-group="external"]{--top:#fde3a7;--front:#fcdcbd;--side:#d5b07a;--c:#d0683a}
 .node.sel .token-face{stroke:var(--green-ink);stroke-width:2}
-.node:focus-visible{outline:none}
-.node:focus-visible .token-face{stroke:var(--green-ink);stroke-width:2.4}
+.node:focus,.node.focus{outline:none}
+.node-focus-ring{fill:none;stroke:transparent;stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none}
+.node:focus .token-face,.node.focus .token-face{stroke:var(--green-ink);stroke-width:2.4}
+.node:focus .node-focus-ring,.node.focus .node-focus-ring{stroke:var(--green-ink)}
 .nbox.warm .token-face{stroke:var(--rust)}
 .nbox.hot .token-face{stroke:var(--rust);stroke-width:1.8}
 .node.hit .token-visual{animation:pulse 1s infinite}
@@ -174,7 +176,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .zoombar button:hover{background:var(--green)}
 .zoombar span{font:8.5px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);min-width:32px;text-align:center}
 
-.alerts{position:absolute;top:11px;left:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-start;pointer-events:none;z-index:6}
+.alerts{position:static;order:-1;flex-basis:100%;display:flex;flex-direction:column;gap:5px;align-items:flex-start;pointer-events:none;z-index:6}
 .alert{font:700 10.5px/1.25 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.03em;padding:7px 9px;border-radius:7px;
   background:var(--orange);color:var(--ink);border:1px solid var(--rust);box-shadow:0 10px 22px -16px rgba(80,60,35,.35)}
 .alert.warn{background:var(--violet);border-color:#8c6ba7}
@@ -316,7 +318,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   .metrics{overflow-x:auto;grid-template-columns:repeat(6,minmax(86px,1fr));scrollbar-width:none}
   .stage-bar{gap:6px;padding-inline:10px}
   .chaos{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
-  .alerts{top:104px}
 }
 @media(max-width:860px){
   .body{grid-template-columns:var(--pal,164px) minmax(0,1fr) var(--insp,244px)}
@@ -357,7 +358,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   .canvas-pill{min-height:38px;font-size:10.5px;padding:8px 11px}
   .canvas-pill.primary{min-height:42px;font-size:11.5px;padding:9px 13px}
   .panel-toggle{display:inline-flex;min-height:40px}
-  .alerts{top:104px}
+  .speeds input{min-height:36px;width:56px}
   .canvas-legend{left:8px;bottom:8px;gap:8px;font-size:9px;padding:4px 6px}
   .stage-bar{padding:7px 9px 5px;gap:6px}
   .chaos{order:3;width:100%;padding-top:2px}.chaos-btn{font-size:10.5px;min-height:34px;padding:6px 8px}

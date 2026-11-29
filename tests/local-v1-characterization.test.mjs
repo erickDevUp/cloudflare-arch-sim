@@ -566,3 +566,15 @@ test('DOM edge inspector edits shares and animates 90/10 while zero stays idle',
   assert.equal(window.SIM_API.getState().data.nodes.main.lambda, 0);
   assert.equal(visibleBeads(edgeLayer, 'source', 'main'), 0);
 });
+
+test('DOM keeps node typography screen-sized at low zoom and renders a focus ring', async () => {
+  const { window } = await browser(splitScenario());
+  const zoomOut = window.document.querySelector('#zoomout');
+  for (let index = 0; index < 4; index++) zoomOut.dispatchEvent({ type: 'click' });
+  const markup = window.document.querySelector('#node-layer').children[0].innerHTML;
+  assert.match(markup, /class="node-focus-ring"/);
+  assert.match(markup, /class="nlabel"[^>]*style="font-size:/);
+  assert.match(markup, /class="nrole"[^>]*style="font-size:/);
+  assert.match(markup, /class="nrate"[^>]*style="font-size:/);
+  assert.match(markup, /class="nbadge[^>]*style="font-size:/);
+});

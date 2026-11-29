@@ -284,8 +284,14 @@
       labelTip.textContent = 'Click to edit traffic share';
       labelHit.appendChild(labelTip);
       labelHit.addEventListener('pointerdown', choose);
-      labelHit.addEventListener('focus', () => path.classList.add('focus'));
-      labelHit.addEventListener('blur', () => path.classList.remove('focus'));
+      labelHit.addEventListener('focus', () => {
+        labelHit.classList.add('focus');
+        path.classList.add('focus');
+      });
+      labelHit.addEventListener('blur', () => {
+        labelHit.classList.remove('focus');
+        path.classList.remove('focus');
+      });
       labelHit.addEventListener('keydown', ev => {
         if (ev.key !== 'Enter' && ev.key !== ' ') return;
         ev.preventDefault();
@@ -367,6 +373,17 @@
       const role = { edge: 'edge', compute: 'compute', data: 'data', ai: 'AI', external: 'external' }[def.group] || '';
       const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic' };
       const faceName = n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
+      const compact = state.zoom < 0.65;
+      const screenScale = 1 / Math.max(state.zoom, 0.01);
+      const labelX = compact ? 48 : 26;
+      const labelY = compact ? 24 * screenScale : 62;
+      const roleY = compact ? 34 * screenScale : 74;
+      const barY = compact ? 40 * screenScale : 91;
+      const barHeight = compact ? 3 * screenScale : 4;
+      const badgeY = compact ? 49 * screenScale : 108;
+      const labelSize = compact ? 10 * screenScale : 9;
+      const roleSize = compact ? 8 * screenScale : 7;
+      const badgeSize = compact ? 9 * screenScale : 8.5;
       el.innerHTML =
         '<rect class="node-hit" x="-6" y="-6" width="108" height="126"/>' +
         '<g class="nbox ' + cls + '" style="--c:' + groupColor(n.type) + '">' +
@@ -375,19 +392,22 @@
             '<polygon class="token-face token-front" points="4,28 48,52 48,100 4,76"/>' +
             '<polygon class="token-face token-side" points="48,52 92,28 92,76 48,100"/>' +
             '<svg class="nicon" x="38" y="18" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + iconInner + '</svg>' +
-            (def.source ? '<text class="nrate" x="78" y="17">' + Math.round(r.lambda) + '/s</text>' : '') +
-            '<text class="nlabel" x="26" y="62">' + esc(faceName) + '</text>' +
-            '<text class="nrole" x="26" y="74">' + esc(role) + '</text>' +
-            '<rect class="nbar" x="22" y="91" width="52" height="4" rx="2"/>' +
-            '<rect class="nbar-fill ' + barCls + '" x="22" y="91" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="4" rx="2"/>' +
-            '<text class="nbadge ' + bcls + '" x="48" y="108">' + badge(n, r) + '</text>' +
+            (def.source ? '<text class="nrate" x="78" y="17" style="font-size:' + (compact ? 8 * screenScale : 8) + 'px">' + Math.round(r.lambda) + '/s</text>' : '') +
+            '<text class="nlabel" x="' + labelX + '" y="' + labelY + '" style="font-size:' + labelSize + 'px">' + esc(faceName) + '</text>' +
+            '<text class="nrole" x="' + labelX + '" y="' + roleY + '" style="font-size:' + roleSize + 'px">' + esc(role) + '</text>' +
+            '<rect class="nbar" x="22" y="' + barY + '" width="52" height="' + barHeight + '" rx="2"/>' +
+            '<rect class="nbar-fill ' + barCls + '" x="22" y="' + barY + '" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="' + barHeight + '" rx="2"/>' +
+            '<text class="nbadge ' + bcls + '" x="48" y="' + badgeY + '" style="font-size:' + badgeSize + 'px">' + badge(n, r, compact) + '</text>' +
           '</g>' +
         '</g>' +
-        '<circle class="port" cx="92" cy="28" r="6" data-port="1"/>';
+        '<circle class="port" cx="92" cy="28" r="6" data-port="1"/>' +
+        '<rect class="node-focus-ring" x="-12" y="-12" width="120" height="164" rx="14"/>';
       layer.appendChild(el);
     });
     $$('.node').forEach(el => {
       el.addEventListener('pointerdown', onNodeDown);
+      el.addEventListener('focus', () => el.classList.add('focus'));
+      el.addEventListener('blur', () => el.classList.remove('focus'));
       el.addEventListener('keydown', ev => {
         if (ev.key !== 'Enter' && ev.key !== ' ') return;
         ev.preventDefault();
@@ -397,21 +417,29 @@
     $$('.port').forEach(p => { p.addEventListener('pointerdown', onPortDown); });
     if (focusId) {
       const next = Array.from(layer.children).find(el => el.dataset.id === focusId);
-      if (next) next.focus({ preventScroll: true });
+      if (next) {
+        next.focus({ preventScroll: true });
+        syncSvgFocus();
+      }
     }
   }
 
-  function badge(n, r) {
-    if (typeOf(n).source) return Math.round(r.lambda || 0) + '/s in';
+  function syncSvgFocus() {
+    $$('.node').forEach(el => el.classList.toggle('focus', document.activeElement === el));
+    $$('.edge-label-hit').forEach(el => el.classList.toggle('focus', document.activeElement === el));
+  }
+
+  function badge(n, r, compact) {
+    if (typeOf(n).source) return compact ? Math.round(r.lambda || 0) + '/s' : Math.round(r.lambda || 0) + '/s in';
     if (!r || !r.lambda) return 'idle';
     const pct = Math.round((r.util || 0) * 100);
-    if (n.type === 'queues' && (r.drops || 0) > 0) return 'EXPIRY ' + (r.drops || 0).toFixed(1) + '/s';
-    if (n.type === 'queues' && (r.backlog || 0) > 0) return 'BACKLOG ' + Math.round(r.backlog).toLocaleString();
-    if (n.type === 'durable_objects' && r.overloaded) return 'OVERLOADED ' + pct + '%';
+    if (n.type === 'queues' && (r.drops || 0) > 0) return compact ? 'DROP ' + (r.drops || 0).toFixed(1) + '/s' : 'EXPIRY ' + (r.drops || 0).toFixed(1) + '/s';
+    if (n.type === 'queues' && (r.backlog || 0) > 0) return compact ? 'Q ' + Math.round(r.backlog).toLocaleString() : 'BACKLOG ' + Math.round(r.backlog).toLocaleString();
+    if (n.type === 'durable_objects' && r.overloaded) return compact ? 'OVER ' + pct + '%' : 'OVERLOADED ' + pct + '%';
     if ((r.err || 0) > 0) return 'ERR ' + Math.round(r.err * 100) + '%';
-    if (r.util >= 1) return 'SATURATED ' + pct + '%';
-    if (r.util > 0.9) return 'LOAD ' + pct + '%';
-    return 'LOAD ' + pct + '% \u00b7 ' + r.lambda.toFixed(1) + '/s';
+    if (r.util >= 1) return compact ? 'SAT ' + pct + '%' : 'SATURATED ' + pct + '%';
+    if (r.util > 0.9) return compact ? pct + '%' : 'LOAD ' + pct + '%';
+    return compact ? pct + '% \u00b7 ' + Math.round(r.lambda) + '/s' : 'LOAD ' + pct + '% \u00b7 ' + r.lambda.toFixed(1) + '/s';
   }
 
   function nname(n) { return n.alias || typeOf(n).name; }
@@ -929,7 +957,10 @@
     setTab('components');
     if (revealInspector && mobile.matches) openMobileSheet('right', true);
     const current = state.edgeEls.find(e => e.from === edge.from && e.to === edge.to);
-    if (current) current.labelHit.focus({ preventScroll: true });
+    if (current) {
+      current.labelHit.focus({ preventScroll: true });
+      syncSvgFocus();
+    }
   }
 
   function deleteSelected() {
@@ -1182,6 +1213,7 @@
 
   let refocusing = false;
   document.addEventListener('keydown', ev => {
+    if (ev.key === 'Tab') requestAnimationFrame(syncSvgFocus);
     if (ev.key === 'Escape' && openSheet) {
       ev.preventDefault();
       closeMobileSheet();

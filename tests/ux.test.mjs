@@ -168,6 +168,7 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(html, /id="tab-components"[^>]*>Inspector<\/button>/);
   assert.match(html, /class="locale-pill"[^>]*>ES<\/span>/);
   assert.match(html, /class="skip-link" href="#canvas-controls"/);
+  assert.match(html, /<div class="stage-bar">\s*<div class="alerts"/);
   const header = html.match(/<header class="top">[\s\S]*?<\/header>/)[0];
   const lesson = html.match(/<section class="lesson-head"[\s\S]*?<\/section>/)[0];
   const controls = html.match(/<div class="canvas-controls"[\s\S]*?<\/div>/)[0];
@@ -186,6 +187,9 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(app, /class', 'edge-hit'/);
   assert.match(app, /class', 'edge-label-hit'/);
   assert.match(app, /const screenScale = 1 \/ Math\.max\(state\.zoom, 0\.01\)/);
+  assert.match(app, /const compact = state\.zoom < 0\.65/);
+  assert.match(app, /class="node-focus-ring"/);
+  assert.match(app, /function syncSvgFocus\(\)/);
   assert.match(app, /\$\('#tog-insp-label'\)/);
   assert.match(app, /class="field-label"/);
   assert.match(app, /edge-share-hint/);
@@ -195,8 +199,12 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(styles, /\.skip-link:focus\{transform:none/);
   assert.match(styles, /\.edge-hit\{[^}]*stroke-width:18[^}]*vector-effect:non-scaling-stroke/);
   assert.match(styles, /\.edge-hit:hover \+ \.edge/);
-  assert.match(styles, /\.alerts\{[^}]*z-index:6/);
+  assert.match(styles, /\.alerts\{position:static[^}]*z-index:6/);
   assert.match(styles, /\.toast\{[^}]*z-index:6/);
+  assert.match(styles, /\.node-focus-ring\{[^}]*vector-effect:non-scaling-stroke/);
+  assert.match(styles, /\.node(?::focus|\.focus) \.node-focus-ring\{stroke:var\(--green-ink\)/);
+  assert.match(styles, /\.edge-label-hit\{[^}]*vector-effect:non-scaling-stroke/);
+  assert.match(styles, /\.speeds input\{min-height:36px/);
   assert.match(styles, /--rust-ink:#8f3f20/);
   assert.match(styles, /--metric-label:#3f3a34/);
   assert.match(styles, /outline:2px solid var\(--green-ink\)/);
