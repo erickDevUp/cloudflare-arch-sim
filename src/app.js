@@ -1,13 +1,6 @@
 (function () {
   const TYPES = window.CATALOG.types;
-  const PALETTE_GROUPS = [
-    { id: 'edge', label: 'Tráfico y borde' },
-    { id: 'compute', label: 'Compute' },
-    { id: 'data', label: 'Datos' },
-    { id: 'ai', label: 'IA' },
-    { id: 'external', label: 'Externos' }
-  ];
-  const collapsedGroups = new Set(PALETTE_GROUPS.slice(1).map(g => g.id));
+  const GROUPS = window.CATALOG.groups;
   const QE = window.QUEUE_ENGINE;
   const CORE = window.SIM_STATE_CORE;
   const UX = window.UX;
@@ -55,9 +48,6 @@
     runId: nextRunId(), scenarioRevision: null, scenarioHash: null, dirty: false, saving: false, saveError: null
   };
   let seq = 1;
-  let guideStep = 0;
-  let guideFocus = false;
-  let guideBaseline = null;
   const uid = () => 'n' + seq++;
 
   function typeOf(n) { return TYPES[n.type]; }
@@ -149,40 +139,19 @@
     const wrap = $('#palette-list');
     wrap.innerHTML = '';
     let shown = 0;
-    const total = Object.keys(TYPES).length;
-    PALETTE_GROUPS.forEach((g, index) => {
-      const all = Object.keys(TYPES).filter(k => TYPES[k].group === g.id);
-      const items = all.filter(k => TYPES[k].name.toLowerCase().includes(q));
+    GROUPS.forEach(g => {
+      const items = Object.keys(TYPES).filter(k => TYPES[k].group === g.id && TYPES[k].name.toLowerCase().includes(q));
       if (!items.length) return;
       shown += items.length;
-      const present = all.filter(k => state.nodes.some(n => n.type === k)).length;
-      const selectedNode = state.sel && nodeById(state.sel);
-      if (selectedNode && selectedNode.type && TYPES[selectedNode.type].group === g.id) collapsedGroups.delete(g.id);
-      const collapsed = !q && collapsedGroups.has(g.id);
       const sec = document.createElement('div');
       sec.className = 'pal-group';
-      const title = document.createElement('button');
-      title.className = 'pal-title';
-      title.type = 'button';
-      title.setAttribute('aria-expanded', String(!collapsed));
-      title.innerHTML = '<span class="pal-number">' + String(index + 1).padStart(2, '0') + '</span><span>' + g.label + '</span><span class="pal-count">' + present + '/' + all.length + '</span><span class="pal-chevron">' + (collapsed ? '▸' : '▾') + '</span>';
-      title.addEventListener('click', () => {
-        if (collapsedGroups.has(g.id)) collapsedGroups.delete(g.id);
-        else collapsedGroups.add(g.id);
-        renderPalette();
-      });
-      sec.appendChild(title);
-      const progress = document.createElement('div');
-      progress.className = 'pal-progress';
-      progress.innerHTML = '<i style="width:' + (all.length ? present / all.length * 100 : 0) + '%"></i>';
-      sec.appendChild(progress);
+      sec.innerHTML = '<div class="pal-title">' + g.label + '</div>';
       const grid = document.createElement('div');
       grid.className = 'pal-grid';
-      grid.hidden = collapsed;
       items.forEach(k => {
         const def = TYPES[k];
         const el = document.createElement('button');
-        el.className = 'pal-item' + (state.sel && nodeById(state.sel) && nodeById(state.sel).type === k ? ' sel' : '');
+        el.className = 'pal-item';
         el.title = def.note || def.name;
         el.innerHTML = '<span class="pal-ico" style="color:' + groupColor(k) + '">' + svg(k) + '</span><span>' + def.name + '</span>';
         el.addEventListener('pointerdown', ev => {
@@ -202,9 +171,6 @@
       wrap.appendChild(sec);
     });
     if (!shown) wrap.innerHTML = '<div class="pal-empty">No components match.</div>';
-    const used = Object.keys(TYPES).filter(k => state.nodes.some(n => n.type === k)).length;
-    $('#palette-total').textContent = shown === total ? total + ' elementos' : shown + ' / ' + total + ' elementos';
-    $('#palette-progress').textContent = 'PROGRESO ' + used + ' / ' + total;
   }
 
   function svg(type) {
@@ -223,7 +189,6 @@
     renderInspector();
     renderCost();
     renderAlerts();
-    renderGuide();
   }
 
   function renderName() {
@@ -235,77 +200,6 @@
     const title = $('#lesson-title');
     if (title && title.textContent !== state.name) title.textContent = state.name;
     if (document.title.indexOf(text) !== 0) document.title = text + ' \u2014 Cloudflare architecture simulator';
-  }
-
-  function guideView() {
-    return {
-      nodes: state.nodes.map(n => ({ type: n.type, p: eff(n).p, r: state.res[n.id] || {} })),
-      sourceRate: sourceRate(),
-      pathLat: state.pathLat,
-      time: state.time,
-      requests: state.requests,
-      spent: state.spent,
-      modelSpent: state.modelSpent,
-      modelSet: modelBucket().set
-    };
-  }
-
-  function captureGuideBaseline() {
-    guideBaseline = { time: state.time, requests: state.requests, spent: state.spent, modelSpent: state.modelSpent };
-  }
-
-  function renderGuide() {
-    const view = guideView();
-    const content = UX.guideContent(guideStep, view);
-    if (!guideBaseline) captureGuideBaseline();
-    $('#guide-step').textContent = 'PASO ' + content.step + ' / ' + content.total;
-    $('#guide-status').textContent = content.status;
-    $('#guide-status').className = 'status-chip ' + (content.problem ? 'problem' : 'ok');
-    $('#guide-title').textContent = content.title;
-    $('#guide-case').textContent = content.caseText;
-    $('#guide-tip').textContent = content.tip;
-    const changes = UX.guideChanges(guideBaseline, view);
-    $('#guide-changes').innerHTML = changes.reset
-      ? '<div class="change-row"><span>Runtime restablecido</span><b>0s · 0 req</b></div>'
-      : '<div class="change-row"><span>Tiempo simulado</span><b>+' + Math.round(changes.seconds) + 's</b></div>' +
-        '<div class="change-row"><span>Peticiones</span><b>+' + Math.round(changes.requests).toLocaleString() + '</b></div>' +
-        '<div class="change-row"><span>Cloudflare</span><b>+$' + changes.cloudflare.toFixed(2) + '</b></div>' +
-        '<div class="change-row"><span>Modelo externo</span><b>+$' + changes.model.toFixed(2) + '</b></div>';
-    $('#guide-checklist').innerHTML = content.checklist.map(item =>
-      '<li data-checked="' + item.checked + '">' + item.label + '</li>'
-    ).join('');
-    $('#guide-prev').disabled = guideStep === 0;
-    $('#guide-next').disabled = guideStep === content.total - 1;
-    $('#guide-next').textContent = guideStep === content.total - 1
-      ? '« Repasar: ' + UX.guideContent(guideStep - 1, view).label
-      : '« Siguiente: ' + UX.guideContent(guideStep + 1, view).label;
-    $('#timeline-current').textContent = 'Paso ' + content.step + ' de ' + content.total;
-    let activeStep = null;
-    $$('[data-guide-step]').forEach(button => {
-      const index = Number(button.dataset.guideStep);
-      button.classList.toggle('on', index === guideStep);
-      button.classList.toggle('done', index < guideStep);
-      if (index === guideStep) {
-        button.setAttribute('aria-current', 'step');
-        activeStep = button;
-      } else button.removeAttribute('aria-current');
-    });
-    if (mobile.matches && activeStep) {
-      activeStep.scrollIntoView({ block: 'nearest' });
-      const stage = $('#stage');
-      if (Number(activeStep.dataset.guideStep) >= 4) stage.scrollTop = stage.scrollHeight;
-    }
-    $('#stage').classList.toggle('phase-focus', guideFocus);
-  }
-
-  function setGuideStep(index, emphasize) {
-    const next = Math.max(0, Math.min(6, Number(index) || 0));
-    if (next !== guideStep || !guideBaseline) captureGuideBaseline();
-    guideStep = next;
-    guideFocus = !!emphasize;
-    setNav(guideFocus ? 'lifecycle' : 'simulator');
-    renderNodes();
-    renderGuide();
   }
 
   function samplePath(path, len) {
@@ -341,10 +235,8 @@
       const d = 'M' + x1 + ',' + y1 + ' C' + (x1 + 46) + ',' + y1 + ' ' + (x2 - 46) + ',' + y2 + ' ' + x2 + ',' + y2;
       const path = document.createElementNS(NS, 'path');
       const selected = edgeSelected(e);
-      const phase = UX.phaseForType(b.type);
       path.setAttribute('d', d);
-      path.setAttribute('class', 'edge' + (selected ? ' sel' : '') + (guideFocus && phase === guideStep ? ' phase-active' : ''));
-      path.dataset.phase = String(phase);
+      path.setAttribute('class', 'edge' + (selected ? ' sel' : ''));
       path.setAttribute('data-from', e.from);
       path.setAttribute('data-to', e.to);
       path.setAttribute('tabindex', '0');
@@ -366,7 +258,7 @@
       const dots = [];
       for (let i = 0; i < pool; i++) {
         const c = document.createElementNS(NS, 'circle');
-        c.setAttribute('r', 2.2);
+        c.setAttribute('r', 2.6);
         c.setAttribute('class', 'bead');
         c.style.opacity = 0;
         g.appendChild(c);
@@ -377,10 +269,9 @@
       label.setAttribute('x', mid.x);
       label.setAttribute('y', mid.y - 8);
       label.setAttribute('class', 'edge-label' + (selected ? ' sel' : ''));
-      label.dataset.phase = String(phase);
       label.textContent = edgeWeight(e) + '%';
       g.appendChild(label);
-      state.edgeEls.push({ path, dots, label, len, pts: samplePath(path, len), from: e.from, to: e.to, weight: edgeWeight(e), phase });
+      state.edgeEls.push({ path, dots, label, len, pts: samplePath(path, len), from: e.from, to: e.to, weight: edgeWeight(e) });
     });
   }
 
@@ -391,7 +282,7 @@
       const flow = (fr.out || 0) * (e.weight / 100);
       const r = state.res[e.to] || {};
       const hot = flow > 0 && ((r.util || 0) >= 0.9 || (r.err || 0) > 0);
-      const cls = 'edge' + (edgeSelected(e) ? ' sel' : '') + (hot ? ' hot' : '') + (flow <= 0 ? ' idle' : '') + (guideFocus && e.phase === guideStep ? ' phase-active' : '');
+      const cls = 'edge' + (edgeSelected(e) ? ' sel' : '') + (hot ? ' hot' : '') + (flow <= 0 ? ' idle' : '');
       if (e.path.getAttribute('class') !== cls) e.path.setAttribute('class', cls);
       if (!state.running || flow <= 0 || e.len <= 0) {
         e.dots.forEach(d => { if (d.el.style.opacity !== '0') d.el.style.opacity = 0; });
@@ -410,7 +301,7 @@
         const j = hot ? (Math.random() - 0.5) * 2.4 : 0;
         d.el.setAttribute('cx', pt.x + j);
         d.el.setAttribute('cy', pt.y + j);
-        d.el.setAttribute('r', hot ? 2.6 : 2.2);
+        d.el.setAttribute('r', hot ? 3 : 2.6);
         d.el.setAttribute('class', 'bead' + (hot ? ' hot' : ''));
         d.el.style.opacity = 0.95;
       }
@@ -433,12 +324,10 @@
       const barCls = (r.err || 0) > 0 ? 'over' : util >= 1 ? 'over' : util > 0.9 ? 'hot' : util > 0.7 ? 'warm' : '';
       const bcls = (r.err || 0) > 0 ? 'bad' : util >= 1 ? 'bad' : util > 0.7 ? 'warn' : '';
       const el = document.createElementNS(NS, 'g');
-      const phase = UX.phaseForType(n.type);
-      const nodeClass = 'node' + (state.sel === n.id ? ' sel' : '') + (slashed ? ' hit' : '') + (bad ? ' sat' : '') + (guideFocus && phase === guideStep ? ' phase-active' : '');
+      const nodeClass = 'node' + (state.sel === n.id ? ' sel' : '') + (slashed ? ' hit' : '') + (bad ? ' sat' : '');
       el.setAttribute('class', nodeClass);
       el.dataset.id = n.id;
       el.dataset.group = def.group;
-      el.dataset.phase = String(phase);
       el.tabIndex = 0;
       el.setAttribute('role', 'button');
       el.setAttribute('aria-label', nname(n) + '. ' + badge(n, r) + '. Press Enter to select, Delete to remove.');
@@ -446,8 +335,8 @@
       const rawIcon = (window.ICONS && window.ICONS[def.icon]) || '';
       const closeIcon = rawIcon.lastIndexOf('</svg>');
       const iconInner = rawIcon ? rawIcon.slice(rawIcon.indexOf('>') + 1, closeIcon >= 0 ? closeIcon : rawIcon.length) : '';
-      const role = { edge: 'borde', compute: 'cómputo', data: 'datos', ai: 'IA', external: 'externo' }[def.group] || '';
-      const SHORT_NAME = { durable_objects: 'DO', external_model: 'Modelo', external: 'API', ai_gateway: 'Gateway', workers_ai: 'IA', traffic: 'Tráfico' };
+      const role = { edge: 'edge', compute: 'compute', data: 'data', ai: 'AI', external: 'external' }[def.group] || '';
+      const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic' };
       const faceName = n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
       el.innerHTML =
         '<rect class="node-hit" x="-6" y="-6" width="108" height="126"/>' +
@@ -460,8 +349,8 @@
             (def.source ? '<text class="nrate" x="78" y="17">' + Math.round(r.lambda) + '/s</text>' : '') +
             '<text class="nlabel" x="26" y="62">' + esc(faceName) + '</text>' +
             '<text class="nrole" x="26" y="74">' + esc(role) + '</text>' +
-            '<rect class="nbar" x="22" y="92" width="52" height="3" rx="1.5"/>' +
-            '<rect class="nbar-fill ' + barCls + '" x="22" y="92" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="3" rx="1.5"/>' +
+            '<rect class="nbar" x="22" y="91" width="52" height="4" rx="2"/>' +
+            '<rect class="nbar-fill ' + barCls + '" x="22" y="91" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="4" rx="2"/>' +
             '<text class="nbadge ' + bcls + '" x="48" y="108">' + badge(n, r) + '</text>' +
           '</g>' +
         '</g>' +
@@ -973,9 +862,7 @@
   function select(id, revealInspector) {
     state.sel = id;
     state.selEdge = null;
-    const node = nodeById(id);
-    setGuideStep(node ? UX.phaseForType(node.type) : guideStep, false);
-    renderPalette();
+    renderNodes();
     renderInspector();
     setTab('components');
     if (revealInspector && mobile.matches) openMobileSheet('right', true);
@@ -984,9 +871,7 @@
   function selectEdge(edge, revealInspector) {
     state.sel = null;
     state.selEdge = { from: edge.from, to: edge.to };
-    const target = nodeById(edge.to);
-    setGuideStep(target ? UX.phaseForType(target.type) : guideStep, false);
-    renderPalette();
+    renderNodes();
     buildEdges();
     renderInspector();
     setTab('components');
@@ -999,7 +884,7 @@
     if (state.selEdge) {
       state.edges = state.edges.filter(e => !edgeSelected(e));
       state.selEdge = null;
-      compute(); render(); renderPalette();
+      compute(); render();
       pushScenario();
       requestAnimationFrame(() => $('#canvas').focus({ preventScroll: true }));
       return;
@@ -1010,7 +895,7 @@
     state.nodes = state.nodes.filter(n => n.id !== state.sel);
     state.edges = state.edges.filter(e => e.from !== state.sel && e.to !== state.sel);
     state.sel = null;
-    compute(); render(); renderPalette();
+    compute(); render();
     pushScenario();
     requestAnimationFrame(() => {
       if (mobile.matches && openSheet === 'right') {
@@ -1131,7 +1016,7 @@
       acc += dtReal;
       if (acc >= 0.22) {
         acc = 0;
-        renderCost(); renderNodes(); renderAlerts(); renderInspectorStats(); renderGuide();
+        renderCost(); renderNodes(); renderAlerts(); renderInspectorStats();
       }
     }
     animateEdges(ts);
@@ -1143,7 +1028,7 @@
 
   $('#search').addEventListener('input', renderPalette);
   function syncRunControl() {
-    $('#start').textContent = state.running ? 'Pausa' : 'Iniciar';
+    $('#start').textContent = state.running ? 'Pause' : 'Start';
     $('#start').setAttribute('aria-label', state.running ? 'Pause simulation' : 'Start simulation');
     $('#start').classList.toggle('on', state.running);
   }
@@ -1156,7 +1041,7 @@
 
   function clearRuntime() {
     state.time = 0; state.spent = 0; state.requests = 0; state.modelSpent = 0; state.chaos = {};
-    state.backlog = {}; state.drops = {}; lastReal = 0; acc = 0; guideBaseline = null;
+    state.backlog = {}; state.drops = {}; lastReal = 0; acc = 0;
   }
 
   function resetSim() {
@@ -1175,7 +1060,7 @@
   function runSimulation(seconds) {
     setRunning(false);
     advanceSimulation(seconds);
-    renderCost(); renderNodes(); renderAlerts(); renderInspectorStats(); renderGuide();
+    renderCost(); renderNodes(); renderAlerts(); renderInspectorStats();
   }
 
   $('#start').addEventListener('click', () => setRunning(!state.running));
@@ -1203,56 +1088,6 @@
   $('#speed-eq').innerHTML = '\u00d7 \u00b7 ' + speedEq(state.speed);
   $$('.chaos-btn').forEach(b => b.addEventListener('click', () => chaos(b.dataset.c)));
 
-  function setNav(name) {
-    ['simulator', 'lifecycle', 'costs'].forEach(key => {
-      const button = $('#nav-' + key);
-      button.classList.toggle('on', key === name);
-      button.setAttribute('aria-pressed', String(key === name));
-    });
-  }
-
-  $$('[data-guide-step]').forEach(button => button.addEventListener('click', () => setGuideStep(Number(button.dataset.guideStep), true)));
-  $('#guide-prev').addEventListener('click', () => setGuideStep(guideStep - 1, true));
-  $('#guide-next').addEventListener('click', () => setGuideStep(guideStep + 1, true));
-  $('#nav-simulator').addEventListener('click', () => {
-    guideFocus = false;
-    setNav('simulator');
-    renderNodes();
-    renderGuide();
-  });
-  $('#nav-lifecycle').addEventListener('click', () => setGuideStep(guideStep, true));
-  $('#nav-costs').addEventListener('click', () => {
-    app.classList.remove('no-insp');
-    syncPanels();
-    setTab('cost');
-    setNav('costs');
-    if (mobile.matches) openMobileSheet('right', true);
-  });
-  $('#global-search').addEventListener('click', () => {
-    if (mobile.matches) openMobileSheet('palette', true);
-    else {
-      app.classList.remove('no-pal');
-      syncPanels();
-      $('#search').focus();
-    }
-  });
-  $('#help').addEventListener('click', () => {
-    const popover = $('#help-popover');
-    popover.hidden = !popover.hidden;
-    $('#help').setAttribute('aria-expanded', String(!popover.hidden));
-  });
-  $('#theme-toggle').addEventListener('click', () => {
-    const dark = app.dataset.theme !== 'dark';
-    app.dataset.theme = dark ? 'dark' : 'paper';
-    $('#theme-toggle').setAttribute('aria-pressed', String(dark));
-    $('#theme-toggle').setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-  });
-  document.addEventListener('click', ev => {
-    if (!$('#help-popover').hidden && !ev.target.closest('.top-tools')) {
-      $('#help-popover').hidden = true;
-      $('#help').setAttribute('aria-expanded', 'false');
-    }
-  });
   $('#zoomin').addEventListener('click', () => { state.zoom = Math.min(1.8, state.zoom * 1.15); render(); });
   $('#zoomout').addEventListener('click', () => { state.zoom = Math.max(0.35, state.zoom / 1.15); render(); });
   $('#fit').addEventListener('click', fit);
@@ -1287,7 +1122,7 @@
     if (ev.target.closest('.node')) return;
     $('#canvas').focus({ preventScroll: true });
     pan = { sx: ev.clientX, sy: ev.clientY, px: state.px, py: state.py };
-    state.sel = null; state.selEdge = null; renderNodes(); renderInspector(); renderPalette();
+    state.sel = null; state.selEdge = null; renderNodes(); renderInspector();
   });
   $('#canvas').addEventListener('wheel', ev => {
     ev.preventDefault();
@@ -1297,20 +1132,9 @@
 
   let refocusing = false;
   document.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape' && !$('#help-popover').hidden) {
-      $('#help-popover').hidden = true;
-      $('#help').setAttribute('aria-expanded', 'false');
-      $('#help').focus();
-      return;
-    }
     if (ev.key === 'Escape' && openSheet) {
       ev.preventDefault();
       closeMobileSheet();
-      return;
-    }
-    if (ev.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) {
-      ev.preventDefault();
-      $('#global-search').click();
       return;
     }
     if (ev.key === 'Tab' && openSheet) {
@@ -1853,7 +1677,6 @@
   loadTemplate();
   renderPalette();
   syncBillingControls();
-  setGuideStep(state.sel ? UX.phaseForType(nodeById(state.sel).type) : 0, false);
 
   let booted = false;
   const hashMatch = /^#s=(.+)$/.exec(location.hash);
