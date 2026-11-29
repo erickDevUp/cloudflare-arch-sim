@@ -483,19 +483,40 @@
       renderInspectorStats();
       const inp = $$('input[data-f=weight]', box)[0];
       if (inp) {
-        inp.addEventListener('input', () => {
+        let hintTimer = null;
+        const showHint = (message, autoClear) => {
+          clearTimeout(hintTimer);
+          setInputHint(inp, message);
+          if (autoClear) hintTimer = setTimeout(() => setInputHint(inp, ''), 1600);
+        };
+        const commit = () => {
           const raw = UX.parseDecimalInput(inp.value, 0, 100);
           if (raw == null) {
-            setInputHint(inp, inputRangeHint(inp));
+            showHint(inputRangeHint(inp), true);
+            inp.value = String(edgeWeight(edge));
             return;
           }
+          const unchanged = raw === edgeWeight(edge) && inp.value === String(edgeWeight(edge));
+          if (unchanged && inp.getAttribute('aria-invalid') === 'true') return;
+          clearTimeout(hintTimer);
           setInputHint(inp, '');
+          if (unchanged) return;
           edge.weight = raw;
+          inp.value = String(raw);
           compute(); renderNodes(); renderCost(); buildEdges(); renderInspectorStats();
           pushScenario();
+        };
+        inp.addEventListener('input', () => {
+          clearTimeout(hintTimer);
+          const raw = UX.parseDecimalInput(inp.value, 0, 100);
+          setInputHint(inp, raw == null ? inputRangeHint(inp) : '');
         });
-        inp.addEventListener('change', () => {
-          if (inp.getAttribute('aria-invalid') !== 'true') inp.value = edgeWeight(edge);
+        inp.addEventListener('change', commit);
+        inp.addEventListener('blur', commit);
+        inp.addEventListener('keydown', ev => {
+          if (ev.key !== 'Enter') return;
+          ev.preventDefault();
+          commit();
         });
       }
       $('#deledge').addEventListener('click', () => deleteSelected());

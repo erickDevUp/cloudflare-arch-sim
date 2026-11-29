@@ -18,6 +18,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .app{--paper:#f4ebe0;--sheet:#faf3e9;--card:#f8f0e6;--line:#ddd3c5;--line-strong:#b6ac9f;
   --ink:#1d1b18;--muted:#6f6961;--green:#cfe3b2;--green-strong:#b2d491;--green-ink:#426837;
   --violet:#e7ddf5;--orange:#fcdcbd;--mint:#dff0de;--rust:#d0683a;--blue:#dce8f3;
+  --bead-request:#b5522f;--bead-request-stroke:#6d2e16;--bead-response:#3f6f32;--bead-response-stroke:#294f22;
+  --bead-risk:#8f2f24;--bead-risk-stroke:#6d2e16;
   position:relative;display:flex;flex-direction:column;width:100%;height:100dvh;background:var(--paper);color:var(--ink);overflow:hidden}
 .top{display:grid;grid-template-columns:minmax(210px,1fr) auto;align-items:center;gap:14px;
   min-height:58px;padding:8px 16px;border-bottom:1px solid var(--line-strong);background:var(--sheet);
@@ -91,7 +93,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .canvas-pill.primary{order:-1;background:var(--green);border:1.5px solid var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),#1d1b18 3px 3px 0;font-size:12px;font-weight:800;padding:9px 16px}
 .canvas-pill.primary:hover{background:var(--green-strong)}
 .canvas-pill.primary.on{background:var(--orange);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),#1d1b18 3px 3px 0}
-.panel-toggle{display:none}
+.panel-toggle{display:none;align-items:center;gap:5px}
+.panel-toggle .toggle-icon{width:12px;height:12px;flex:none;transition:transform .18s}
+.panel-toggle[aria-expanded="true"] .toggle-icon{transform:rotate(180deg)}
 .canvas{position:absolute;inset:0;cursor:grab;min-width:300px}
 .canvas:active{cursor:grabbing}
 .canvas:focus-visible{outline-offset:-3px}
@@ -99,8 +103,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .edge-svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .edge-hit{fill:none;stroke:transparent;stroke-width:18;pointer-events:stroke;cursor:pointer}
 .edge{fill:none;stroke:#6f665c;stroke-width:1.8;transition:stroke .2s,opacity .2s;pointer-events:none}
-.bead{fill:#3f6f32;stroke:#294f22;stroke-width:1.2;transition:fill .2s,stroke .2s;pointer-events:none}
-.bead.hot{fill:#b5522f;stroke:#84391f}
+.bead{fill:var(--bead-request);stroke:var(--bead-request-stroke);stroke-width:1.2;transition:fill .2s,stroke .2s;pointer-events:none}
+.bead.hot{fill:var(--bead-risk);stroke:var(--bead-risk-stroke)}
 .edge.hot{stroke:#a84d28;stroke-width:2.2}
 .edge.temp{stroke:var(--green-ink);stroke-dasharray:5 4}
 .edge.idle{stroke:#857b6e;opacity:.65}
@@ -151,9 +155,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   background:color-mix(in srgb,var(--sheet) 88%,transparent);font-size:8px;color:var(--muted);pointer-events:none}
 .canvas-legend span{display:flex;align-items:center;gap:4px}
 .legend-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
-.legend-dot.request{background:var(--rust)}
-.legend-dot.response{background:#6f9f58}
-.legend-dot.risk{background:var(--ink)}
+.legend-dot.request{background:var(--bead-request)}
+.legend-dot.response{background:var(--bead-response)}
+.legend-dot.risk{background:var(--bead-risk)}
 
 .stage-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 14px 7px}
 .toolbar,.chaos,.zoombar{position:static;transform:none;background:transparent;border:0;padding:0;backdrop-filter:none;max-width:none}
@@ -422,8 +426,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
           <button id="repeat" class="canvas-pill" type="button" title="Repeat the current simulation from zero">Repeat</button>
           <button id="reset" class="canvas-pill" type="button" title="Reset time, spent and chaos; keeps the architecture">Reset</button>
           <button id="fit" class="canvas-pill" type="button">Fit view</button>
-          <button id="tog-pal" class="canvas-pill panel-toggle" type="button" title="Show or hide the component palette" aria-controls="palette" aria-expanded="true">Components</button>
-          <button id="tog-insp" class="canvas-pill panel-toggle" type="button" title="Show or hide costs and the inspector" aria-controls="right-panel" aria-expanded="true">Costs</button>
+          <button id="tog-pal" class="canvas-pill panel-toggle" type="button" title="Show or hide the component palette" aria-controls="palette" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg><span>Components</span></button>
+          <button id="tog-insp" class="canvas-pill panel-toggle" type="button" title="Show or hide costs and the inspector" aria-controls="right-panel" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg><span>Costs</span></button>
         </div>
         <div class="canvas" id="canvas" tabindex="-1" role="group" aria-label="Architecture canvas" aria-describedby="canvas-help">
           <p id="canvas-help" class="sr-only">Tab to a node or connection, press Enter or Space to select it, and press Delete to remove it. Use the inspector Connect to control to add an edge without dragging.</p>
@@ -3476,19 +3480,40 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       renderInspectorStats();
       const inp = $$('input[data-f=weight]', box)[0];
       if (inp) {
-        inp.addEventListener('input', () => {
+        let hintTimer = null;
+        const showHint = (message, autoClear) => {
+          clearTimeout(hintTimer);
+          setInputHint(inp, message);
+          if (autoClear) hintTimer = setTimeout(() => setInputHint(inp, ''), 1600);
+        };
+        const commit = () => {
           const raw = UX.parseDecimalInput(inp.value, 0, 100);
           if (raw == null) {
-            setInputHint(inp, inputRangeHint(inp));
+            showHint(inputRangeHint(inp), true);
+            inp.value = String(edgeWeight(edge));
             return;
           }
+          const unchanged = raw === edgeWeight(edge) && inp.value === String(edgeWeight(edge));
+          if (unchanged && inp.getAttribute('aria-invalid') === 'true') return;
+          clearTimeout(hintTimer);
           setInputHint(inp, '');
+          if (unchanged) return;
           edge.weight = raw;
+          inp.value = String(raw);
           compute(); renderNodes(); renderCost(); buildEdges(); renderInspectorStats();
           pushScenario();
+        };
+        inp.addEventListener('input', () => {
+          clearTimeout(hintTimer);
+          const raw = UX.parseDecimalInput(inp.value, 0, 100);
+          setInputHint(inp, raw == null ? inputRangeHint(inp) : '');
         });
-        inp.addEventListener('change', () => {
-          if (inp.getAttribute('aria-invalid') !== 'true') inp.value = edgeWeight(edge);
+        inp.addEventListener('change', commit);
+        inp.addEventListener('blur', commit);
+        inp.addEventListener('keydown', ev => {
+          if (ev.key !== 'Enter') return;
+          ev.preventDefault();
+          commit();
         });
       }
       $('#deledge').addEventListener('click', () => deleteSelected());

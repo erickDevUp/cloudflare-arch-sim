@@ -161,6 +161,8 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(controls, /id="start"[^>]*>Start simulation<\/button>/);
   assert.match(controls, /id="reset"/);
   assert.match(controls, /id="fit"/);
+  assert.match(controls, /id="tog-pal"[^>]*><svg class="toggle-icon"/);
+  assert.match(controls, /id="tog-insp"[^>]*><svg class="toggle-icon"/);
   assert.match(app, /state\.running \? 'Pause simulation' : 'Start simulation'/);
   assert.match(app, /const GROUPS = window\.CATALOG\.groups/);
   assert.match(app, /class', 'edge-hit'/);
@@ -170,8 +172,34 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(styles, /\.edge-hit\{[^}]*stroke-width:18/);
   assert.match(styles, /\.edge-hit:hover \+ \.edge/);
   assert.match(styles, /\.canvas-pill\.primary\{[^}]*3px 3px 0/);
-  assert.match(styles, /\.bead\{fill:#3f6f32;stroke:#294f22/);
+  assert.match(styles, /\.panel-toggle\[aria-expanded="true"\] \.toggle-icon\{transform:rotate\(180deg\)/);
+  assert.match(styles, /--bead-request:#b5522f/);
+  assert.match(styles, /\.bead\{fill:var\(--bead-request\);stroke:var\(--bead-request-stroke\)/);
+  assert.match(styles, /\.legend-dot\.request\{background:var\(--bead-request\)/);
+  assert.match(styles, /\.legend-dot\.response\{background:var\(--bead-response\)/);
+  assert.match(styles, /\.legend-dot\.risk\{background:var\(--bead-risk\)/);
   assert.match(styles, /\.nbadge\{font:600 8\.5px/);
+});
+
+test('bead palette keeps non-text contrast on paper and the canvas grid', () => {
+  const luminance = hex => {
+    const channels = hex.match(/../g).map(value => parseInt(value, 16) / 255)
+      .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  };
+  const contrast = (foreground, background) => {
+    const a = luminance(foreground), b = luminance(background);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  };
+  const grid = '6f6961'.match(/../g).map((value, index) => {
+    const foreground = parseInt(value, 16);
+    const background = parseInt('faf3e9'.match(/../g)[index], 16);
+    return Math.round(foreground * 0.09 + background * 0.91).toString(16).padStart(2, '0');
+  }).join('');
+  for (const color of ['b5522f', '6d2e16', '3f6f32', '294f22', '8f2f24']) {
+    assert.ok(contrast(color, 'f4ebe0') >= 3, color + ' on paper');
+    assert.ok(contrast(color, grid) >= 3, color + ' on grid');
+  }
 });
 
 test('state core centralizes saving and persisted identity transitions', () => {

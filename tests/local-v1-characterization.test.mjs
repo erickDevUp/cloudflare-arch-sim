@@ -490,7 +490,7 @@ test('DOM normalizes missing shares and defaults new connections to 100%', async
 });
 
 test('DOM edge inspector edits shares and animates 90/10 while zero stays idle', async () => {
-  const { window, edgeLayer, shareInput, inspector } = await browser(splitScenario());
+  const { window, edgeLayer, shareInput, inspector, runTimers } = await browser(splitScenario());
   const state = window.SIM_API.getState().data;
   assert.equal(state.nodes.main.lambda, 9);
   assert.equal(state.nodes.secondary.lambda, 1);
@@ -508,6 +508,7 @@ test('DOM edge inspector edits shares and animates 90/10 while zero stays idle',
   edgeLayer.children.find(el => el.getAttribute('class').indexOf('edge-label') === 0 && el.textContent === '90%')
     .dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} });
   assert.match(inspector.innerHTML, /Share %/);
+  shareInput.clearListeners();
   edgePath(edgeLayer, 'source', 'main').dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} });
   assert.match(inspector.innerHTML, /Share %/);
   shareInput.value = '101';
@@ -515,9 +516,42 @@ test('DOM edge inspector edits shares and animates 90/10 while zero stays idle',
   assert.equal(window.__SIM__.export().edges[0].weight, 90);
   assert.equal(window.document.querySelector('#edge-weight-hint').textContent, 'Enter 0–100.');
 
-  shareInput.value = '90,0';
+  shareInput.value = '';
   shareInput.dispatchEvent({ type: 'input' });
+  assert.equal(shareInput.value, '');
   assert.equal(window.__SIM__.export().edges[0].weight, 90);
+  shareInput.dispatchEvent({ type: 'change' });
+  shareInput.dispatchEvent({ type: 'blur' });
+  assert.equal(shareInput.value, '90');
+  assert.equal(window.__SIM__.export().edges[0].weight, 90);
+  assert.equal(window.document.querySelector('#edge-weight-hint').textContent, 'Enter 0–100.');
+  runTimers(2000);
+  assert.equal(window.document.querySelector('#edge-weight-hint').textContent, '');
+
+  shareInput.value = '37';
+  shareInput.dispatchEvent({ type: 'input' });
+  assert.equal(shareInput.value, '37');
+  assert.equal(window.__SIM__.export().edges[0].weight, 90);
+  shareInput.dispatchEvent({ type: 'blur' });
+  assert.equal(shareInput.value, '37');
+  assert.equal(window.__SIM__.export().edges[0].weight, 37);
+
+  shareInput.value = '37,5';
+  shareInput.dispatchEvent({ type: 'input' });
+  shareInput.dispatchEvent({ type: 'change' });
+  assert.equal(shareInput.value, '37.5');
+  assert.equal(window.__SIM__.export().edges[0].weight, 37.5);
+
+  shareInput.value = 'invalid';
+  shareInput.dispatchEvent({ type: 'input' });
+  shareInput.dispatchEvent({ type: 'change' });
+  shareInput.dispatchEvent({ type: 'blur' });
+  assert.equal(shareInput.value, '37.5');
+  assert.equal(window.__SIM__.export().edges[0].weight, 37.5);
+  assert.equal(window.document.querySelector('#edge-weight-hint').textContent, 'Enter 0–100.');
+  runTimers(2000);
+  assert.equal(window.document.querySelector('#edge-weight-hint').textContent, '');
+
   window.SIM_API.start();
   window.__frame(1000);
   assert.ok(visibleBeads(edgeLayer, 'source', 'main') > visibleBeads(edgeLayer, 'source', 'secondary'));
@@ -526,6 +560,7 @@ test('DOM edge inspector edits shares and animates 90/10 while zero stays idle',
 
   shareInput.value = '0';
   shareInput.dispatchEvent({ type: 'input' });
+  shareInput.dispatchEvent({ type: 'change' });
   window.__frame(2000);
   assert.equal(window.SIM_API.getState().data.nodes.main.lambda, 0);
   assert.equal(visibleBeads(edgeLayer, 'source', 'main'), 0);
