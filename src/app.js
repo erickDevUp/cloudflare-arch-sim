@@ -373,17 +373,6 @@
       const role = { edge: 'edge', compute: 'compute', data: 'data', ai: 'AI', external: 'external' }[def.group] || '';
       const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic' };
       const faceName = n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
-      const compact = state.zoom < 0.65;
-      const screenScale = 1 / Math.max(state.zoom, 0.01);
-      const labelX = compact ? 48 : 26;
-      const labelY = compact ? 24 * screenScale : 62;
-      const roleY = compact ? 34 * screenScale : 74;
-      const barY = compact ? 40 * screenScale : 91;
-      const barHeight = compact ? 3 * screenScale : 4;
-      const badgeY = compact ? 49 * screenScale : 108;
-      const labelSize = compact ? 10 * screenScale : 9;
-      const roleSize = compact ? 8 * screenScale : 7;
-      const badgeSize = compact ? 9 * screenScale : 8.5;
       el.innerHTML =
         '<rect class="node-hit" x="-6" y="-6" width="108" height="126"/>' +
         '<g class="nbox ' + cls + '" style="--c:' + groupColor(n.type) + '">' +
@@ -392,16 +381,16 @@
             '<polygon class="token-face token-front" points="4,28 48,52 48,100 4,76"/>' +
             '<polygon class="token-face token-side" points="48,52 92,28 92,76 48,100"/>' +
             '<svg class="nicon" x="38" y="18" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + iconInner + '</svg>' +
-            (def.source ? '<text class="nrate" x="78" y="17" style="font-size:' + (compact ? 8 * screenScale : 8) + 'px">' + Math.round(r.lambda) + '/s</text>' : '') +
-            '<text class="nlabel" x="' + labelX + '" y="' + labelY + '" style="font-size:' + labelSize + 'px">' + esc(faceName) + '</text>' +
-            '<text class="nrole" x="' + labelX + '" y="' + roleY + '" style="font-size:' + roleSize + 'px">' + esc(role) + '</text>' +
-            '<rect class="nbar" x="22" y="' + barY + '" width="52" height="' + barHeight + '" rx="2"/>' +
-            '<rect class="nbar-fill ' + barCls + '" x="22" y="' + barY + '" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="' + barHeight + '" rx="2"/>' +
-            '<text class="nbadge ' + bcls + '" x="48" y="' + badgeY + '" style="font-size:' + badgeSize + 'px">' + badge(n, r, compact) + '</text>' +
+            (def.source ? '<text class="nrate" x="78" y="17">' + Math.round(r.lambda) + '/s</text>' : '') +
+            '<text class="nlabel" x="48" y="59">' + esc(faceName) + '</text>' +
+            '<text class="nrole" x="48" y="72">' + esc(role) + '</text>' +
+            '<rect class="nbar" x="22" y="81" width="52" height="3" rx="1.5"/>' +
+            '<rect class="nbar-fill ' + barCls + '" x="22" y="81" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="3" rx="1.5"/>' +
+            '<text class="nbadge ' + bcls + '" x="48" y="95">' + badge(n, r, true) + '</text>' +
           '</g>' +
         '</g>' +
         '<circle class="port" cx="92" cy="28" r="6" data-port="1"/>' +
-        '<rect class="node-focus-ring" x="-12" y="-12" width="120" height="164" rx="14"/>';
+        '<rect class="node-focus-ring" x="-8" y="-8" width="112" height="124" rx="12"/>';
       layer.appendChild(el);
     });
     $$('.node').forEach(el => {
@@ -997,7 +986,7 @@
     const minY = Math.min(...state.nodes.map(n => n.y)) - 20;
     const maxY = Math.max(...state.nodes.map(n => n.y + 120)) + 20;
     const w = $('#canvas').clientWidth, h = $('#canvas').clientHeight;
-    const z = Math.max(0.35, Math.min(1, Math.min(w / (maxX - minX), h / (maxY - minY))));
+    const z = Math.max(0.7, Math.min(1, Math.min(w / (maxX - minX), h / (maxY - minY))));
     state.zoom = z;
     state.px = (w - (maxX - minX) * z) / 2 - minX * z;
     state.py = (h - (maxY - minY) * z) / 2 - minY * z;
@@ -1170,7 +1159,7 @@
   $$('.chaos-btn').forEach(b => b.addEventListener('click', () => chaos(b.dataset.c)));
 
   $('#zoomin').addEventListener('click', () => { state.zoom = Math.min(1.8, state.zoom * 1.15); render(); });
-  $('#zoomout').addEventListener('click', () => { state.zoom = Math.max(0.35, state.zoom / 1.15); render(); });
+  $('#zoomout').addEventListener('click', () => { state.zoom = Math.max(0.7, state.zoom / 1.15); render(); });
   $('#fit').addEventListener('click', fit);
   $('#budget').addEventListener('change', () => {
     const inp = $('#budget');
@@ -1207,7 +1196,7 @@
   });
   $('#canvas').addEventListener('wheel', ev => {
     ev.preventDefault();
-    state.zoom = Math.max(0.35, Math.min(1.8, state.zoom * (ev.deltaY < 0 ? 1.08 : 0.93)));
+    state.zoom = Math.max(0.7, Math.min(1.8, state.zoom * (ev.deltaY < 0 ? 1.08 : 0.93)));
     render();
   }, { passive: false });
 
@@ -1272,13 +1261,27 @@
     const inspectorClosed = isMobile ? !app.classList.contains('right-open') : app.classList.contains('no-insp');
     const active = document.activeElement;
     const activePanel = active && (active.closest('.palette') ? 'palette' : active.closest('.right') ? 'right' : null);
-    if ((activePanel === 'palette' && paletteClosed) || (activePanel === 'right' && inspectorClosed)) active.blur();
-    setPanelClosed($('#palette'), paletteClosed);
-    setPanelClosed($('#right-panel'), inspectorClosed);
-    $('#tog-pal').setAttribute('aria-expanded', String(!paletteClosed));
-    $('#tog-insp').setAttribute('aria-expanded', String(!inspectorClosed));
-    $('#tog-pal').classList.toggle('on', !paletteClosed);
-    $('#tog-insp').classList.toggle('on', !inspectorClosed);
+    const launcherFocused = active && (active.id === 'header-tog-pal' || active.id === 'header-tog-insp');
+    if (!launcherFocused && ((activePanel === 'palette' && paletteClosed) || (activePanel === 'right' && inspectorClosed))) active.blur();
+    if (isMobile) {
+      setPanelClosed($('#palette'), paletteClosed);
+      setPanelClosed($('#right-panel'), inspectorClosed);
+    } else {
+      setPanelClosed($('#palette'), false);
+      setPanelClosed($('#right-panel'), false);
+    }
+    [$('#tog-pal'), $('#header-tog-pal')].forEach(button => {
+      button.setAttribute('aria-expanded', String(!paletteClosed));
+      button.classList.toggle('on', !paletteClosed);
+    });
+    [$('#tog-insp'), $('#header-tog-insp')].forEach(button => {
+      button.setAttribute('aria-expanded', String(!inspectorClosed));
+      button.classList.toggle('on', !inspectorClosed);
+    });
+    $('#header-tog-pal').setAttribute('aria-label', paletteClosed ? 'Show component palette' : 'Hide component palette');
+    $('#header-tog-pal').title = paletteClosed ? 'Show component palette' : 'Hide component palette';
+    $('#header-tog-insp').setAttribute('aria-label', inspectorClosed ? 'Show costs and inspector' : 'Hide costs and inspector');
+    $('#header-tog-insp').title = inspectorClosed ? 'Show costs and inspector' : 'Hide costs and inspector';
     $('#sheet-scrim').hidden = !(isMobile && openSheet);
     $('#close-palette').hidden = !isMobile;
     $('#close-inspector').hidden = !isMobile;
@@ -1325,6 +1328,8 @@
   };
   $('#tog-pal').addEventListener('click', () => togglePanel('no-pal'));
   $('#tog-insp').addEventListener('click', () => togglePanel('no-insp'));
+  $('#header-tog-pal').addEventListener('click', () => togglePanel('no-pal'));
+  $('#header-tog-insp').addEventListener('click', () => togglePanel('no-insp'));
   $('#close-palette').addEventListener('click', closeMobileSheet);
   $('#close-inspector').addEventListener('click', closeMobileSheet);
   $('#sheet-scrim').addEventListener('click', closeMobileSheet);

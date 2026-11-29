@@ -168,6 +168,8 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(html, /id="tab-components"[^>]*>Inspector<\/button>/);
   assert.match(html, /class="locale-pill"[^>]*>ES<\/span>/);
   assert.match(html, /class="skip-link" href="#canvas-controls"/);
+  assert.match(html, /id="header-tog-pal"[^>]*aria-controls="palette"[^>]*aria-expanded="true"/);
+  assert.match(html, /id="header-tog-insp"[^>]*aria-controls="right-panel"[^>]*aria-expanded="true"/);
   assert.match(html, /<div class="stage-bar">\s*<div class="alerts"/);
   const header = html.match(/<header class="top">[\s\S]*?<\/header>/)[0];
   const lesson = html.match(/<section class="lesson-head"[\s\S]*?<\/section>/)[0];
@@ -187,7 +189,10 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(app, /class', 'edge-hit'/);
   assert.match(app, /class', 'edge-label-hit'/);
   assert.match(app, /const screenScale = 1 \/ Math\.max\(state\.zoom, 0\.01\)/);
-  assert.match(app, /const compact = state\.zoom < 0\.65/);
+  assert.match(app, /class="nlabel" x="48" y="59"/);
+  assert.match(app, /badge\(n, r, true\)/);
+  assert.doesNotMatch(app, /const compact = state\.zoom < 0\.65/);
+  assert.match(app, /Math\.max\(0\.7/);
   assert.match(app, /class="node-focus-ring"/);
   assert.match(app, /function syncSvgFocus\(\)/);
   assert.match(app, /\$\('#tog-insp-label'\)/);
@@ -204,7 +209,14 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(styles, /\.node-focus-ring\{[^}]*vector-effect:non-scaling-stroke/);
   assert.match(styles, /\.node(?::focus|\.focus) \.node-focus-ring\{stroke:var\(--green-ink\)/);
   assert.match(styles, /\.edge-label-hit\{[^}]*vector-effect:non-scaling-stroke/);
-  assert.match(styles, /\.speeds input\{min-height:36px/);
+  assert.match(styles, /\.speeds input\{[^}]*min-height:32px/);
+  assert.match(styles, /\.ghost\{[^}]*min-height:28px/);
+  assert.match(styles, /\.canvas-pill\{[^}]*min-height:28px/);
+  assert.match(styles, /\.canvas-pill\.primary\{[^}]*min-height:32px/);
+  assert.match(styles, /\.tab\{[^}]*min-height:32px/);
+  assert.match(styles, /\.field input,\.field select\{[^}]*min-height:32px/);
+  assert.match(styles, /\.sheet-head\{display:flex/);
+  assert.match(styles, /\.app\.no-pal #header-tog-pal/);
   assert.match(styles, /--rust-ink:#8f3f20/);
   assert.match(styles, /--metric-label:#3f3a34/);
   assert.match(styles, /outline:2px solid var\(--green-ink\)/);
@@ -215,7 +227,9 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(styles, /\.legend-dot\.request\{background:var\(--bead-request\)/);
   assert.match(styles, /\.legend-dot\.response\{background:var\(--bead-response\)/);
   assert.match(styles, /\.legend-dot\.risk\{background:var\(--bead-risk\)/);
-  assert.match(styles, /\.nbadge\{font:600 8\.5px/);
+  assert.match(styles, /\.nlabel\{font:800 11px/);
+  assert.match(styles, /\.nrole\{font:400 9px/);
+  assert.match(styles, /\.nbadge\{font:600 10px/);
 });
 
 test('bead palette keeps non-text contrast on paper and the canvas grid', () => {
