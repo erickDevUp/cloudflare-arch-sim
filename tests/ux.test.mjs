@@ -9,6 +9,21 @@ const core = require('../src/state-core.cjs');
 
 globalThis.CATALOG = { types: { workers: { name: 'Workers' }, traffic: { name: 'Traffic' } } };
 
+const luminance = hex => {
+  const channels = hex.match(/../g).map(value => parseInt(value, 16) / 255)
+    .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+};
+const contrast = (foreground, background) => {
+  const a = luminance(foreground), b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+const gridColor = '6f6961'.match(/../g).map((value, index) => {
+  const foreground = parseInt(value, 16);
+  const background = parseInt('faf3e9'.match(/../g)[index], 16);
+  return Math.round(foreground * 0.09 + background * 0.91).toString(16).padStart(2, '0');
+}).join('');
+
 test('save status distinguishes saving, saved, rejection, server and network failures', () => {
   assert.equal(ux.saveStatus({ type: 'local' }).message, 'Local only');
   assert.equal(ux.saveStatus({ type: 'saving' }).phase, 'saving');
@@ -150,27 +165,41 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(html, /placeholder="Search components"/);
   assert.match(html, /aria-label="Costs and component inspector"/);
   assert.match(html, /id="tab-cost"[^>]*>Costs<\/button>/);
-  assert.match(html, /id="tab-components"[^>]*>Components<\/button>/);
+  assert.match(html, /id="tab-components"[^>]*>Inspector<\/button>/);
   assert.match(html, /class="locale-pill"[^>]*>ES<\/span>/);
+  assert.match(html, /class="skip-link" href="#canvas-controls"/);
   const header = html.match(/<header class="top">[\s\S]*?<\/header>/)[0];
   const lesson = html.match(/<section class="lesson-head"[\s\S]*?<\/section>/)[0];
   const controls = html.match(/<div class="canvas-controls"[\s\S]*?<\/div>/)[0];
   assert.doesNotMatch(header, /top-actions|copy-link|copy-json|reset-top|id="fit"/);
   assert.match(lesson, /id="copy-link"/);
   assert.match(lesson, /id="copy-json"/);
+  assert.match(controls, /id="canvas-controls" tabindex="-1"/);
   assert.match(controls, /id="start"[^>]*>Start simulation<\/button>/);
   assert.match(controls, /id="reset"/);
   assert.match(controls, /id="fit"/);
+  assert.doesNotMatch(controls, /id="repeat"/);
   assert.match(controls, /id="tog-pal"[^>]*><svg class="toggle-icon"/);
   assert.match(controls, /id="tog-insp"[^>]*><svg class="toggle-icon"/);
   assert.match(app, /state\.running \? 'Pause simulation' : 'Start simulation'/);
   assert.match(app, /const GROUPS = window\.CATALOG\.groups/);
   assert.match(app, /class', 'edge-hit'/);
   assert.match(app, /class', 'edge-label-hit'/);
+  assert.match(app, /const screenScale = 1 \/ Math\.max\(state\.zoom, 0\.01\)/);
+  assert.match(app, /\$\('#tog-insp-label'\)/);
+  assert.match(app, /class="field-label"/);
+  assert.match(app, /edge-share-hint/);
+  assert.doesNotMatch(app, /\$\('#repeat'\)/);
   assert.doesNotMatch(app, /guideStep|guideFocus|guideBaseline|renderGuide|setGuideStep|phaseForType/);
   assert.doesNotMatch(styles, /data-theme="dark"|timeline-card|guide-card|learn-card|phase-focus/);
-  assert.match(styles, /\.edge-hit\{[^}]*stroke-width:18/);
+  assert.match(styles, /\.skip-link:focus\{transform:none/);
+  assert.match(styles, /\.edge-hit\{[^}]*stroke-width:18[^}]*vector-effect:non-scaling-stroke/);
   assert.match(styles, /\.edge-hit:hover \+ \.edge/);
+  assert.match(styles, /\.alerts\{[^}]*z-index:6/);
+  assert.match(styles, /\.toast\{[^}]*z-index:6/);
+  assert.match(styles, /--rust-ink:#8f3f20/);
+  assert.match(styles, /--metric-label:#3f3a34/);
+  assert.match(styles, /outline:2px solid var\(--green-ink\)/);
   assert.match(styles, /\.canvas-pill\.primary\{[^}]*3px 3px 0/);
   assert.match(styles, /\.panel-toggle\[aria-expanded="true"\] \.toggle-icon\{transform:rotate\(180deg\)/);
   assert.match(styles, /--bead-request:#b5522f/);
@@ -182,23 +211,19 @@ test('workspace keeps the legacy inspector and palette without course navigation
 });
 
 test('bead palette keeps non-text contrast on paper and the canvas grid', () => {
-  const luminance = hex => {
-    const channels = hex.match(/../g).map(value => parseInt(value, 16) / 255)
-      .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
-    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-  };
-  const contrast = (foreground, background) => {
-    const a = luminance(foreground), b = luminance(background);
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  };
-  const grid = '6f6961'.match(/../g).map((value, index) => {
-    const foreground = parseInt(value, 16);
-    const background = parseInt('faf3e9'.match(/../g)[index], 16);
-    return Math.round(foreground * 0.09 + background * 0.91).toString(16).padStart(2, '0');
-  }).join('');
   for (const color of ['b5522f', '6d2e16', '3f6f32', '294f22', '8f2f24']) {
     assert.ok(contrast(color, 'f4ebe0') >= 3, color + ' on paper');
-    assert.ok(contrast(color, grid) >= 3, color + ' on grid');
+    assert.ok(contrast(color, gridColor) >= 3, color + ' on grid');
+  }
+});
+
+test('text and focus colors meet WCAG contrast on paper, sheet, card, and tinted metrics', () => {
+  for (const background of ['f4ebe0', 'faf3e9', 'f8f0e6']) {
+    assert.ok(contrast('8f3f20', background) >= 4.5, 'rust text on ' + background);
+    assert.ok(contrast('426837', background) >= 3, 'focus ring on ' + background);
+  }
+  for (const background of ['cfe3b2', 'e7ddf5', 'fcdcbd']) {
+    assert.ok(contrast('3f3a34', background) >= 4.5, 'metric label on ' + background);
   }
 });
 

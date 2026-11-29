@@ -20,7 +20,7 @@
   }
 
   function setInputHint(inp, message) {
-    const hintId = inp.getAttribute('aria-describedby');
+    const hintId = (inp.getAttribute('aria-describedby') || '').split(/\s+/)[0];
     const hint = hintId ? document.getElementById(hintId) : null;
     if (hint) {
       hint.textContent = message;
@@ -234,6 +234,7 @@
       const x1 = a.x + 92, y1 = a.y + 28, x2 = b.x, y2 = b.y + 28;
       const d = 'M' + x1 + ',' + y1 + ' C' + (x1 + 46) + ',' + y1 + ' ' + (x2 - 46) + ',' + y2 + ' ' + x2 + ',' + y2;
       const selected = edgeSelected(e);
+      const screenScale = 1 / Math.max(state.zoom, 0.01);
       const choose = ev => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -261,7 +262,7 @@
       const dots = [];
       for (let i = 0; i < pool; i++) {
         const c = document.createElementNS(NS, 'circle');
-        c.setAttribute('r', 2.6);
+        c.setAttribute('r', 2.6 * screenScale);
         c.setAttribute('class', 'bead');
         c.style.opacity = 0;
         g.appendChild(c);
@@ -270,15 +271,18 @@
       const label = document.createElementNS(NS, 'text');
       const mid = path.getPointAtLength(len / 2);
       const labelHit = document.createElementNS(NS, 'rect');
-      labelHit.setAttribute('x', mid.x - 25);
-      labelHit.setAttribute('y', mid.y - 20);
-      labelHit.setAttribute('width', 50);
-      labelHit.setAttribute('height', 22);
-      labelHit.setAttribute('rx', 8);
+      labelHit.setAttribute('x', mid.x - 22 * screenScale);
+      labelHit.setAttribute('y', mid.y - 20 * screenScale);
+      labelHit.setAttribute('width', 44 * screenScale);
+      labelHit.setAttribute('height', 24 * screenScale);
+      labelHit.setAttribute('rx', 8 * screenScale);
       labelHit.setAttribute('class', 'edge-label-hit');
       labelHit.setAttribute('tabindex', '0');
       labelHit.setAttribute('role', 'button');
       labelHit.setAttribute('aria-label', 'Connection from ' + nname(a) + ' to ' + nname(b) + ', ' + edgeWeight(e) + ' percent. Press Enter to select, Delete to remove.');
+      const labelTip = document.createElementNS(NS, 'title');
+      labelTip.textContent = 'Click to edit traffic share';
+      labelHit.appendChild(labelTip);
       labelHit.addEventListener('pointerdown', choose);
       labelHit.addEventListener('focus', () => path.classList.add('focus'));
       labelHit.addEventListener('blur', () => path.classList.remove('focus'));
@@ -289,8 +293,10 @@
       });
       g.appendChild(labelHit);
       label.setAttribute('x', mid.x);
-      label.setAttribute('y', mid.y - 8);
+      label.setAttribute('y', mid.y - 8 * screenScale);
       label.setAttribute('class', 'edge-label' + (selected ? ' sel' : ''));
+      label.style.fontSize = 11 * screenScale + 'px';
+      label.style.strokeWidth = 5 * screenScale + 'px';
       label.textContent = edgeWeight(e) + '%';
       label.addEventListener('pointerdown', choose);
       g.appendChild(label);
@@ -324,7 +330,7 @@
         const j = hot ? (Math.random() - 0.5) * 2.4 : 0;
         d.el.setAttribute('cx', pt.x + j);
         d.el.setAttribute('cy', pt.y + j);
-        d.el.setAttribute('r', hot ? 3 : 2.6);
+        d.el.setAttribute('r', (hot ? 3 : 2.6) / Math.max(state.zoom, 0.01));
         d.el.setAttribute('class', 'bead' + (hot ? ' hot' : ''));
         d.el.style.opacity = 0.95;
       }
@@ -477,7 +483,7 @@
       const from = nodeById(edge.from), to = nodeById(edge.to);
       box.innerHTML = '<div class="ins-head"><span class="dot" style="background:#7c5cff"></span><b>' + esc(nname(from)) + ' &rarr; ' + esc(nname(to)) + '</b></div>' +
         '<div class="field-group-title">Connection</div>' +
-        '<label class="field"><span>Share %</span><input id="edge-weight" type="text" inputmode="decimal" data-f="weight" min="0" max="100" step="0.1" value="' + edgeWeight(edge) + '" aria-describedby="edge-weight-hint"><span id="edge-weight-hint" class="field-hint" role="status" hidden></span></label>' +
+        '<div class="field"><label class="field-label" for="edge-weight">Share %</label><input id="edge-weight" type="text" inputmode="decimal" data-f="weight" min="0" max="100" step="0.1" value="' + edgeWeight(edge) + '" aria-describedby="edge-weight-hint edge-share-hint"><span id="edge-weight-hint" class="field-hint" role="status" hidden></span><div id="edge-share-hint" class="edge-share-hint">Click an edge percentage chip to edit its share.</div></div>' +
         '<div class="ins-stats" id="ins-stats"></div>' +
         '<button class="del" id="deledge">Delete connection</button>';
       renderInspectorStats();
@@ -523,7 +529,7 @@
       return;
     }
     if (!state.sel) {
-      box.innerHTML = '<div class="empty">Select a node or connection to edit it.<br><br>Keyboard: Tab to a node or connection, press Enter or Space to select it, and press Delete to remove it. Use Connect to in the inspector to add an edge without dragging.</div>';
+      box.innerHTML = '<div class="empty">Select a node or click an edge percentage chip to edit it.<br><br>Keyboard: Tab to a node or edge chip, press Enter or Space to select it, and press Delete to remove it. Use Connect to in the inspector to add an edge without dragging.</div>';
       return;
     }
     const n = nodeById(state.sel);
@@ -583,16 +589,18 @@
     fields.forEach(f => {
       const L = labels[f] || f;
       const provenance = UX.fieldProvenance(def, f);
-      const head = '<div class="field-head"><span>' + L + '</span><span class="prov-badge ' + provenance.kind + '">' + provenance.label + '</span></div>';
+      const fieldId = 'field-' + f;
+      const hintId = 'field-hint-' + f;
+      const provenanceId = 'field-provenance-' + f;
+      const head = '<div class="field-head"><label class="field-label" for="' + fieldId + '">' + L + '</label><span id="' + provenanceId + '" class="prov-badge ' + provenance.kind + '">' + provenance.label + '</span></div>';
       if (ENUMS[f]) {
-        html += '<label class="field">' + head + '<select data-f="' + f + '">' +
+        html += '<div class="field">' + head + '<select id="' + fieldId + '" data-f="' + f + '" aria-describedby="' + provenanceId + '">' +
           ENUMS[f].map(v => '<option value="' + v + '"' + (n.p[f] === v ? ' selected' : '') + '>' + v + '</option>').join('') +
-          '</select></label>';
+          '</select></div>';
         return;
       }
       const R = RANGES[f] || [0, 1e6, 1];
-      const hintId = 'field-hint-' + f;
-      html += '<label class="field">' + head + '<input type="text" inputmode="decimal" data-f="' + f + '" min="' + R[0] + '" max="' + R[1] + '" step="' + R[2] + '" value="' + (n.p[f] == null ? '' : n.p[f]) + '" aria-describedby="' + hintId + '"><span id="' + hintId + '" class="field-hint" role="status" hidden></span></label>';
+      html += '<div class="field">' + head + '<input id="' + fieldId + '" type="text" inputmode="decimal" data-f="' + f + '" min="' + R[0] + '" max="' + R[1] + '" step="' + R[2] + '" value="' + (n.p[f] == null ? '' : n.p[f]) + '" aria-describedby="' + hintId + ' ' + provenanceId + '"><span id="' + hintId + '" class="field-hint" role="status" hidden></span></div>';
     });
     html += '<div class="ins-stats" id="ins-stats">' + statsHtml(r, n) + '</div>';
     if (def.note) html += '<p class="note">' + def.note + '</p>';
@@ -1109,7 +1117,6 @@
 
   $('#start').addEventListener('click', () => setRunning(!state.running));
   $('#reset').addEventListener('click', resetSim);
-  $('#repeat').addEventListener('click', resetSim);
   function speedEq(v) {
     if (v < 60) return '1s = ' + v + 's';
     if (v < 3600) return '1s = ' + (Math.round(v / 6) / 10) + 'm';
@@ -1209,7 +1216,8 @@
 
   let rz = null;
   const refit = () => { clearTimeout(rz); rz = setTimeout(() => fit(), 140); };
-  window.addEventListener('resize', refit);
+  const onResize = () => { syncPanels(); refit(); };
+  window.addEventListener('resize', onResize);
   if (window.ResizeObserver) new ResizeObserver(refit).observe($('#canvas'));
 
   const app = document.querySelector('.app');
@@ -1304,6 +1312,9 @@
     tabComponents.setAttribute('aria-selected', String(!cost));
     tabCost.tabIndex = cost ? 0 : -1;
     tabComponents.tabIndex = cost ? -1 : 0;
+    const paneLabel = cost ? 'Costs' : 'Inspector';
+    $('#tog-insp-label').textContent = paneLabel;
+    $('#tog-insp').title = 'Show or hide the ' + paneLabel.toLowerCase() + ' panel';
     if (moveFocus) (cost ? tabCost : tabComponents).focus();
   }
   tabCost.addEventListener('click', () => setTab('cost'));

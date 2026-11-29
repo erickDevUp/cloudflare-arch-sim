@@ -9,6 +9,7 @@
 </head>
 <body>
 <div class="app" id="app" data-theme="paper">
+  <a class="skip-link" href="#canvas-controls">Skip to simulation controls</a>
   <header class="top">
     <div class="brand">
       <span class="logo" aria-hidden="true">
@@ -50,9 +51,9 @@
     <main class="stage" id="stage">
       <section class="lesson-head" aria-labelledby="lesson-title">
         <div class="lesson-copy">
-          <div class="breadcrumb">ARCHITECTURE <span>/</span> INTERACTIVE SIMULATOR</div>
+          <div class="breadcrumb">ARCHITECTURE <span>/</span> SIMULATOR</div>
           <h1 id="lesson-title">Beauty store on Cloudflare</h1>
-          <p id="lesson-subtitle">Follow each request, adjust capacities, and observe the modeled cost.</p>
+          <p id="lesson-subtitle">Model traffic, capacity, and Cloudflare cost.</p>
         </div>
         <div class="share-actions" aria-label="Scenario share actions">
           <button id="copy-link" class="ghost" type="button" title="Copy a shareable scenario link">Copy link</button>
@@ -71,13 +72,12 @@
 
       <div class="canvas-wrap">
         <div class="alerts" id="alerts" role="status" aria-live="polite"></div>
-        <div class="canvas-controls" role="group" aria-label="Simulation and view controls">
+        <div class="canvas-controls" id="canvas-controls" tabindex="-1" role="group" aria-label="Simulation and view controls">
           <button id="start" class="canvas-pill primary" type="button" aria-label="Start simulation">Start simulation</button>
-          <button id="repeat" class="canvas-pill" type="button" title="Repeat the current simulation from zero">Repeat</button>
           <button id="reset" class="canvas-pill" type="button" title="Reset time, spent and chaos; keeps the architecture">Reset</button>
           <button id="fit" class="canvas-pill" type="button">Fit view</button>
           <button id="tog-pal" class="canvas-pill panel-toggle" type="button" title="Show or hide the component palette" aria-controls="palette" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg><span>Components</span></button>
-          <button id="tog-insp" class="canvas-pill panel-toggle" type="button" title="Show or hide costs and the inspector" aria-controls="right-panel" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg><span>Costs</span></button>
+          <button id="tog-insp" class="canvas-pill panel-toggle" type="button" title="Show or hide costs and the inspector" aria-controls="right-panel" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg><span id="tog-insp-label">Costs</span></button>
         </div>
         <div class="canvas" id="canvas" tabindex="-1" role="group" aria-label="Architecture canvas" aria-describedby="canvas-help">
           <p id="canvas-help" class="sr-only">Tab to a node or connection, press Enter or Space to select it, and press Delete to remove it. Use the inspector Connect to control to add an edge without dragging.</p>
@@ -128,7 +128,7 @@
       </div>
       <div class="cost-tabs" role="tablist" aria-label="Costs and component inspector">
         <button id="tab-cost" class="tab on" role="tab" aria-selected="true" aria-controls="cost" tabindex="0">Costs</button>
-        <button id="tab-components" class="tab" role="tab" aria-selected="false" aria-controls="inspect" tabindex="-1">Components</button>
+        <button id="tab-components" class="tab" role="tab" aria-selected="false" aria-controls="inspect" tabindex="-1">Inspector</button>
       </div>
       <div class="cost" id="cost" role="tabpanel" aria-labelledby="tab-cost">
         <div class="headline">

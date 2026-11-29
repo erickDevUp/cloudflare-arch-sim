@@ -500,8 +500,8 @@ test('DOM edge inspector edits shares and animates 90/10 while zero stays idle',
   const labelHit = edgeLayer.children.find(el => el.getAttribute('class') === 'edge-label-hit');
   assert.match(hitPath.getAttribute('d'), /^M126,48/);
   assert.match(hitPath.getAttribute('d'), /206,48$/);
-  assert.equal(labelHit.getAttribute('width'), '50');
-  assert.equal(labelHit.getAttribute('height'), '22');
+  assert.ok(Number(labelHit.getAttribute('width')) >= 44);
+  assert.ok(Number(labelHit.getAttribute('height')) >= 24);
 
   hitPath.dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} });
   assert.match(inspector.innerHTML, /Share %/);
@@ -511,6 +511,7 @@ test('DOM edge inspector edits shares and animates 90/10 while zero stays idle',
   shareInput.clearListeners();
   edgePath(edgeLayer, 'source', 'main').dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} });
   assert.match(inspector.innerHTML, /Share %/);
+  assert.equal(window.document.querySelector('#tog-insp-label').textContent, 'Inspector');
   shareInput.value = '101';
   shareInput.dispatchEvent({ type: 'input' });
   assert.equal(window.__SIM__.export().edges[0].weight, 90);
