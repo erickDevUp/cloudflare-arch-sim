@@ -397,6 +397,7 @@ test('failed autosave clears pending error and Retry when a peer saves the ident
 
   first.editRate(20);
   assert.equal(first.window.document.querySelector('#save-status').textContent, 'Saving scenario…');
+  assert.equal(first.window.document.querySelector('#save-indicator').textContent, 'Saving');
   first.runTimers();
   await flush();
   assert.equal(first.posts.length, 1);
@@ -407,6 +408,7 @@ test('failed autosave clears pending error and Retry when a peer saves the ident
   assert.equal(failed.dirty, true);
   assert.equal(failed.saveError.code, 'SAVE_FAILED');
   assert.equal(first.window.document.querySelector('#save-status').dataset.phase, 'error');
+  assert.equal(first.window.document.querySelector('#save-indicator').textContent, 'Error');
   assert.equal(first.window.document.querySelector('#channel-error').hidden, false);
   assert.equal(first.window.document.querySelector('#error-retry').hidden, false);
 
@@ -434,6 +436,7 @@ test('failed autosave clears pending error and Retry when a peer saves the ident
   assert.equal(after.requestCount, before.requestCount);
   assert.equal(first.window.document.querySelector('#save-status').textContent, 'All changes saved');
   assert.equal(first.window.document.querySelector('#save-status').dataset.phase, 'saved');
+  assert.equal(first.window.document.querySelector('#save-indicator').textContent, 'Saved');
   assert.equal(first.window.document.querySelector('#channel-error').hidden, true);
   assert.equal(first.window.document.querySelector('#error-retry').hidden, true);
   assert.equal(first.posts.length, 1);
@@ -578,6 +581,39 @@ test('DOM keeps node typography inside the token at minimum zoom and renders a f
   assert.match(markup, /class="nrole" x="48" y="72"/);
   assert.match(markup, /class="nbadge[^>]*x="48" y="95"/);
   assert.doesNotMatch(markup, /class="n(?:label|role|badge|rate)"[^>]*style="font-size:/);
+});
+
+test('DOM Fit view frames the full graph and Detail restores readable zoom', async () => {
+  const raw = {
+    version: 1,
+    name: 'Wide graph',
+    nodes: [
+      { id: 'source', type: 'traffic', x: 0, y: 0, p: { rate: 10 } },
+      { id: 'api', type: 'workers', x: 4000, y: 0 }
+    ],
+    edges: [{ from: 'source', to: 'api' }]
+  };
+  const { window } = await browser(raw);
+  assert.equal(window.document.querySelector('#zoomlabel').textContent, '70%');
+  window.document.querySelector('#fit').dispatchEvent({ type: 'click' });
+  assert.equal(window.document.querySelector('#zoomlabel').textContent, '35%');
+  window.document.querySelector('#detail').dispatchEvent({ type: 'click' });
+  assert.equal(window.document.querySelector('#zoomlabel').textContent, '70%');
+});
+
+test('DOM uses distinct short labels for storefront and catalog traffic', async () => {
+  const raw = {
+    version: 1,
+    name: 'Traffic labels',
+    nodes: [
+      { id: 'shop', type: 'traffic', alias: 'Storefront traffic', p: { rate: 10 } },
+      { id: 'sync', type: 'traffic', alias: 'Catalog sync', p: { rate: 1 } }
+    ],
+    edges: []
+  };
+  const { window } = await browser(raw);
+  const labels = window.document.querySelector('#node-layer').children.map(el => el.innerHTML.match(/class="nlabel"[^>]*>([^<]+)/)[1]);
+  assert.deepEqual(labels, ['Shop', 'Sync']);
 });
 
 test('DOM header toggles collapse and reopen both side panels', async () => {

@@ -48,6 +48,7 @@
     runId: nextRunId(), scenarioRevision: null, scenarioHash: null, dirty: false, saving: false, saveError: null
   };
   let seq = 1;
+  let viewMode = 'detail';
   const uid = () => 'n' + seq++;
 
   function typeOf(n) { return TYPES[n.type]; }
@@ -192,13 +193,9 @@
   }
 
   function renderName() {
-    const el = $('#scenario-name');
-    if (!el) return;
-    const tagline = 'model of real Cloudflare behaviour \u2014 not a load test';
-    const text = state.name && state.name !== 'Untitled scenario' ? state.name : tagline;
-    if (el.textContent !== text) el.textContent = text;
-    const title = $('#lesson-title');
-    if (title && title.textContent !== state.name) title.textContent = state.name;
+    const text = state.name && state.name !== 'Untitled scenario' ? state.name : 'model of real Cloudflare behaviour \u2014 not a load test';
+    const title = $('#simulator-title');
+    if (title && title.textContent !== text) title.textContent = text;
     if (document.title.indexOf(text) !== 0) document.title = text + ' \u2014 Cloudflare architecture simulator';
   }
 
@@ -274,7 +271,7 @@
       labelHit.setAttribute('x', mid.x - 22 * screenScale);
       labelHit.setAttribute('y', mid.y - 20 * screenScale);
       labelHit.setAttribute('width', 44 * screenScale);
-      labelHit.setAttribute('height', 24 * screenScale);
+      labelHit.setAttribute('height', 28 * screenScale);
       labelHit.setAttribute('rx', 8 * screenScale);
       labelHit.setAttribute('class', 'edge-label-hit');
       labelHit.setAttribute('tabindex', '0');
@@ -371,8 +368,9 @@
       const closeIcon = rawIcon.lastIndexOf('</svg>');
       const iconInner = rawIcon ? rawIcon.slice(rawIcon.indexOf('>') + 1, closeIcon >= 0 ? closeIcon : rawIcon.length) : '';
       const role = { edge: 'edge', compute: 'compute', data: 'data', ai: 'AI', external: 'external' }[def.group] || '';
-      const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic' };
-      const faceName = n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
+        const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic' };
+        const trafficName = /storefront/i.test(n.alias || '') ? 'Shop' : /catalog|sync/i.test(n.alias || '') ? 'Sync' : 'Traffic';
+        const faceName = n.type === 'traffic' ? trafficName : n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
       el.innerHTML =
         '<rect class="node-hit" x="-6" y="-6" width="108" height="126"/>' +
         '<g class="nbox ' + cls + '" style="--c:' + groupColor(n.type) + '">' +
@@ -979,18 +977,29 @@
     });
   }
 
-  function fit() {
+  function frame(zoom) {
     if (!state.nodes.length) return;
     const minX = Math.min(...state.nodes.map(n => n.x)) - 20;
     const maxX = Math.max(...state.nodes.map(n => n.x + 98)) + 20;
     const minY = Math.min(...state.nodes.map(n => n.y)) - 20;
     const maxY = Math.max(...state.nodes.map(n => n.y + 120)) + 20;
     const w = $('#canvas').clientWidth, h = $('#canvas').clientHeight;
-    const z = Math.max(0.7, Math.min(1, Math.min(w / (maxX - minX), h / (maxY - minY))));
+    const fitZoom = Math.max(0.35, Math.min(1, Math.min(w / (maxX - minX), h / (maxY - minY))));
+    const z = zoom == null ? fitZoom : zoom;
     state.zoom = z;
     state.px = (w - (maxX - minX) * z) / 2 - minX * z;
     state.py = (h - (maxY - minY) * z) / 2 - minY * z;
     render();
+  }
+
+  function fit() {
+    viewMode = 'fit';
+    frame();
+  }
+
+  function detail() {
+    viewMode = 'detail';
+    frame(0.7);
   }
 
   function loadTemplate() {
@@ -1025,7 +1034,7 @@
     state.selEdge = null;
     compute();
     render();
-    fit();
+    detail();
   }
 
   function chaos(key) {
@@ -1158,9 +1167,10 @@
   $('#speed-eq').innerHTML = '\u00d7 \u00b7 ' + speedEq(state.speed);
   $$('.chaos-btn').forEach(b => b.addEventListener('click', () => chaos(b.dataset.c)));
 
-  $('#zoomin').addEventListener('click', () => { state.zoom = Math.min(1.8, state.zoom * 1.15); render(); });
-  $('#zoomout').addEventListener('click', () => { state.zoom = Math.max(0.7, state.zoom / 1.15); render(); });
+  $('#zoomin').addEventListener('click', () => { viewMode = 'detail'; state.zoom = Math.min(1.8, state.zoom * 1.15); render(); });
+  $('#zoomout').addEventListener('click', () => { viewMode = 'detail'; state.zoom = Math.max(0.7, state.zoom / 1.15); render(); });
   $('#fit').addEventListener('click', fit);
+  $('#detail').addEventListener('click', detail);
   $('#budget').addEventListener('change', () => {
     const inp = $('#budget');
     const budget = UX.parseDecimalInput(inp.value, 1);
@@ -1196,6 +1206,7 @@
   });
   $('#canvas').addEventListener('wheel', ev => {
     ev.preventDefault();
+    viewMode = 'detail';
     state.zoom = Math.max(0.7, Math.min(1.8, state.zoom * (ev.deltaY < 0 ? 1.08 : 0.93)));
     render();
   }, { passive: false });
@@ -1236,13 +1247,15 @@
   });
 
   let rz = null;
-  const refit = () => { clearTimeout(rz); rz = setTimeout(() => fit(), 140); };
+  const refit = () => { clearTimeout(rz); rz = setTimeout(() => viewMode === 'fit' ? fit() : detail(), 140); };
   const onResize = () => { syncPanels(); refit(); };
   window.addEventListener('resize', onResize);
   if (window.ResizeObserver) new ResizeObserver(refit).observe($('#canvas'));
 
   const app = document.querySelector('.app');
   const mobile = window.matchMedia('(max-width: 700px)');
+  const narrow = window.matchMedia('(max-width: 900px)');
+  let narrowActive = null;
   let openSheet = null;
 
   function setPanelClosed(panel, closed) {
@@ -1253,6 +1266,9 @@
   function syncPanels() {
     const isMobile = mobile.matches;
     app.classList.toggle('mobile', isMobile);
+    const narrowDesktop = !isMobile && narrow.matches;
+    if (narrowDesktop && narrowActive !== true) app.classList.add('no-insp');
+    narrowActive = narrowDesktop;
     if (!isMobile) {
       app.classList.remove('palette-open', 'right-open');
       openSheet = null;
@@ -1353,6 +1369,8 @@
   $('#sheet-scrim').addEventListener('click', closeMobileSheet);
   if (mobile.addEventListener) mobile.addEventListener('change', syncPanels);
   else mobile.addListener(syncPanels);
+  if (narrow.addEventListener) narrow.addEventListener('change', syncPanels);
+  else narrow.addListener(syncPanels);
   syncPanels();
 
   const tabCost = $('#tab-cost'), tabComponents = $('#tab-components');
@@ -1458,7 +1476,7 @@
       applyModel(model);
       syncRunControl();
       render();
-      if (doFit) fit();
+      if (doFit) detail();
       if (warning) toast(warning);
       return true;
     } catch (err) {
@@ -1567,6 +1585,10 @@
     const el = $('#save-status');
     el.textContent = saveState.message;
     el.dataset.phase = saveState.phase;
+    const indicator = $('#save-indicator');
+    const labels = { saved: 'Saved', unsaved: 'Unsaved', saving: 'Saving', error: 'Error', local: 'Local' };
+    indicator.textContent = labels[saveState.phase] || 'Local';
+    indicator.dataset.phase = saveState.phase;
   }
 
   function setSave(event, retry, scope) {
@@ -1825,7 +1847,7 @@
         const before = state.nodes.map(n => n.id).join('|');
         if (applyScenario(msg.scenario, false, storage)) {
           booted = true;
-          if (state.nodes.map(n => n.id).join('|') !== before) fit();
+          if (state.nodes.map(n => n.id).join('|') !== before) detail();
           if (!pendingSave) setSave({ type: state.dirty ? 'unsaved' : 'saved' });
           toast('Scenario updated from the server');
         }

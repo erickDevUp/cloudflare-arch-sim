@@ -35,7 +35,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .brand b{display:block;font-size:12px;letter-spacing:-.03em;white-space:nowrap}
 .brand b span{color:var(--green-ink)}
 .brand>div>span{display:block;max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:var(--muted)}
-.top-tools{display:flex;align-items:center;gap:8px;position:relative;min-width:0}
+.top-tools{display:flex;align-items:center;gap:6px;position:relative;min-width:0}
+.share-actions{display:flex;align-items:center;gap:5px;flex:none}
+.share-short{display:none}
+.save-indicator{min-width:44px;color:var(--muted);font-size:8.5px;line-height:1;text-align:right;white-space:nowrap}
+.save-indicator[data-phase="saved"]{color:var(--green-ink)}
+.save-indicator[data-phase="unsaved"],.save-indicator[data-phase="error"]{color:var(--rust-ink)}
 .locale-pill{display:grid;place-items:center;min-width:27px;height:27px;border:1px solid var(--line-strong);border-radius:999px;
   background:var(--card);font-size:8px;font-weight:700;color:var(--ink)}
 .ghost{flex:none;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:999px;padding:5px 9px;font-size:9.5px;white-space:nowrap}
@@ -79,13 +84,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 
 .stage{display:flex;flex-direction:column;min-width:0;min-height:0;margin:0 16px 16px 0;border:1.6px solid var(--line);border-radius:14px;
   background:var(--sheet);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 22px -16px rgba(80,60,35,.35);overflow:hidden}
-.lesson-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 24px 16px}
-.lesson-copy{min-width:0}
-.breadcrumb{font-size:12.5px;line-height:18.2px;font-weight:700;letter-spacing:.25px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
-.breadcrumb span{padding:0 8px;color:var(--line-strong)}
-.lesson-head h1{margin:0;font-size:30px;line-height:33.6px;letter-spacing:-.45px;font-weight:800}
-.lesson-head p{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:18.2px}
-.share-actions{display:flex;align-items:center;gap:6px;flex:none}
+.simulator-head{padding:8px 24px}
+.simulator-copy{min-width:0}
+.simulator-head h1{margin:0;font-size:20px;line-height:24px;letter-spacing:-.3px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:0 24px 16px}
 .metric{min-width:0;padding:10px 11px;border:1.6px solid var(--line);border-radius:12px;background:var(--card);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 22px -16px rgba(80,60,35,.35)}
@@ -242,7 +243,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .barmark i{display:block;height:100%;width:0;background:var(--green-strong);transition:width .3s,background .3s}
 .barmark i.warn{background:var(--rust)}
 .barmark i.bad{background:#a63f2d}
-.plan-in{background:var(--sheet);border:1px solid var(--line-strong);border-radius:999px;color:var(--ink);font:8.5px "JetBrains Mono",ui-monospace,monospace;padding:3px 6px;outline:none}
+.plan-in{background:var(--sheet);border:1px solid var(--line-strong);border-radius:999px;color:var(--ink);font:8.5px "JetBrains Mono",ui-monospace,monospace;padding:3px 6px;min-height:28px;outline:none}
 .plan-in:focus{border-color:var(--green-ink)}
 .plan-lines{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .plan-line{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font:8px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted)}
@@ -322,7 +323,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 @media(max-width:1220px){
   .top{grid-template-columns:minmax(190px,1fr) auto;gap:9px;padding-inline:12px}
   .body{grid-template-columns:var(--pal,210px) minmax(0,1fr) var(--insp,292px)}
-  .lesson-head{padding-inline:14px}
+  .simulator-head{padding-inline:14px}
   .metrics{padding-inline:14px;gap:5px}
   .metric{padding-inline:6px}
   .metric b{font-size:11px}
@@ -331,11 +332,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 @media(max-width:1020px){
   .top{grid-template-columns:minmax(180px,1fr) auto;gap:7px 10px;padding-block:7px}
   .body{grid-template-columns:var(--pal,188px) minmax(0,1fr) var(--insp,270px)}
-  .lesson-head h1{font-size:21px}
-  .lesson-head p{font-size:10.5px}
   .metrics{overflow-x:auto;grid-template-columns:repeat(6,minmax(86px,1fr));scrollbar-width:none}
   .stage-bar{gap:6px;padding-inline:10px}
   .chaos{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+}
+@media(max-width:900px){
+  .metrics{overflow:visible;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .chaos{order:3;width:100%;flex-wrap:wrap;overflow:visible}
 }
 @media(max-width:860px){
   .body{grid-template-columns:var(--pal,164px) minmax(0,1fr) var(--insp,244px)}
@@ -349,6 +352,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   .brand{flex:1 1 auto;order:1}.brand b{font-size:11px}.brand>div>span{max-width:220px}
   .logo{width:29px;height:29px;border-radius:8px}.logo svg{width:19px;height:19px}
   .top-tools{order:2;margin-left:auto}
+  .share-full{display:none}.share-short{display:inline}
+  .save-indicator{min-width:40px;font-size:8px}
   .ghost{font-size:10.5px;min-height:32px;padding:5px 9px}
   .header-toggle{width:32px;height:32px}
   .body{display:block;position:relative;min-height:0}
@@ -364,10 +369,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     border:1px solid var(--line-strong);border-radius:999px;font-size:18px;line-height:1}
   .app.mobile .pal-grid{grid-template-columns:1fr 1fr;gap:5px}
   .app.mobile .pal-item{min-height:36px;font-size:10.5px;border-color:var(--line)}
-  .lesson-head{padding:8px 12px 6px;gap:6px;flex-wrap:wrap}
-  .lesson-copy{flex:1 1 100%}
-  .breadcrumb{font-size:8.5px;margin-bottom:2px}.lesson-head h1{font-size:18px;line-height:20px}.lesson-head p{font-size:10px;line-height:13px;margin-top:3px;max-width:100%}
-  .share-actions{width:100%;justify-content:flex-start;gap:5px}
+  .simulator-head{padding:6px 12px}
+  .simulator-head h1{font-size:16px;line-height:20px}
   .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 12px 7px;overflow:visible}
   .metric{min-width:0;padding:6px 7px}
   .metric span{font-size:10px;line-height:13px;letter-spacing:.2px}
@@ -391,7 +394,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   .toast{max-width:90%;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-height:780px) and (min-width:701px){
-  .lesson-head{padding-top:11px;padding-bottom:8px}.lesson-head h1{font-size:21px}.lesson-head p{margin-top:4px}
+  .simulator-head{padding-top:6px;padding-bottom:6px}
   .metrics{padding-bottom:8px}.metric{padding-block:6px}.canvas-wrap{min-height:220px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -421,7 +424,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     </div>
 
     <div class="top-tools">
+      <div class="share-actions" aria-label="Scenario share actions">
+        <button id="copy-link" class="ghost" type="button" aria-label="Copy scenario link" title="Copy a shareable scenario link"><span class="share-full">Copy link</span><span class="share-short" aria-hidden="true">Link</span></button>
+        <button id="copy-json" class="ghost" type="button" aria-label="Copy scenario JSON" title="Copy the scenario JSON for agents"><span class="share-full">Copy JSON</span><span class="share-short" aria-hidden="true">JSON</span></button>
+      </div>
       <button id="top-tog-insp" class="header-toggle top-panel-toggle" type="button" aria-label="Show costs and inspector" title="Show costs and inspector" aria-controls="right-panel" aria-expanded="false"><svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button>
+      <span id="save-indicator" class="save-indicator" data-phase="local" aria-hidden="true">Local</span>
       <span class="locale-pill" title="Language: Spanish" aria-label="Language: Spanish">ES</span>
       <div id="save-status" class="save-status sr-only" role="status" aria-live="polite" aria-atomic="true">Local only</div>
     </div>
@@ -440,20 +448,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
         <button id="header-tog-pal" class="header-toggle" type="button" aria-label="Hide component palette" title="Hide component palette" aria-controls="palette" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button>
         <button id="close-palette" class="sheet-close" type="button" aria-label="Close components" title="Close components" hidden>&times;</button>
       </div>
-      <input id="search" class="search" placeholder="Search components" autocomplete="off">
+      <input id="search" class="search" type="search" placeholder="Search components" aria-label="Search components" autocomplete="off">
       <div id="palette-list" class="pal-list"></div>
     </aside>
 
     <main class="stage" id="stage">
-      <section class="lesson-head" aria-labelledby="lesson-title">
-        <div class="lesson-copy">
-          <div class="breadcrumb">ARCHITECTURE <span>/</span> SIMULATOR</div>
-          <h1 id="lesson-title">Beauty store on Cloudflare</h1>
-          <p id="lesson-subtitle">Model traffic, capacity, and Cloudflare cost.</p>
-        </div>
-        <div class="share-actions" aria-label="Scenario share actions">
-          <button id="copy-link" class="ghost" type="button" title="Copy a shareable scenario link">Copy link</button>
-          <button id="copy-json" class="ghost" type="button" title="Copy the scenario JSON for agents">Copy JSON</button>
+      <section class="simulator-head" aria-labelledby="simulator-title">
+        <div class="simulator-copy">
+          <h1 id="simulator-title">Beauty store on Cloudflare</h1>
         </div>
       </section>
 
@@ -471,6 +473,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
           <button id="start" class="canvas-pill primary" type="button" aria-label="Start simulation">Start simulation</button>
           <button id="reset" class="canvas-pill" type="button" title="Reset time, spent and chaos; keeps the architecture">Reset</button>
           <button id="fit" class="canvas-pill" type="button">Fit view</button>
+          <button id="detail" class="canvas-pill" type="button" title="Return to the readable 70% detail view">Detail</button>
           <button id="tog-pal" class="canvas-pill panel-toggle" type="button" title="Show or hide the component palette" aria-controls="palette" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg><span>Components</span></button>
           <button id="tog-insp" class="canvas-pill panel-toggle" type="button" title="Show or hide costs and the inspector" aria-controls="right-panel" aria-expanded="true"><svg class="toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg><span id="tog-insp-label">Costs</span></button>
         </div>
@@ -3092,6 +3095,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
     runId: nextRunId(), scenarioRevision: null, scenarioHash: null, dirty: false, saving: false, saveError: null
   };
   let seq = 1;
+  let viewMode = 'detail';
   const uid = () => 'n' + seq++;
 
   function typeOf(n) { return TYPES[n.type]; }
@@ -3236,13 +3240,9 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   }
 
   function renderName() {
-    const el = $('#scenario-name');
-    if (!el) return;
-    const tagline = 'model of real Cloudflare behaviour \u2014 not a load test';
-    const text = state.name && state.name !== 'Untitled scenario' ? state.name : tagline;
-    if (el.textContent !== text) el.textContent = text;
-    const title = $('#lesson-title');
-    if (title && title.textContent !== state.name) title.textContent = state.name;
+    const text = state.name && state.name !== 'Untitled scenario' ? state.name : 'model of real Cloudflare behaviour \u2014 not a load test';
+    const title = $('#simulator-title');
+    if (title && title.textContent !== text) title.textContent = text;
     if (document.title.indexOf(text) !== 0) document.title = text + ' \u2014 Cloudflare architecture simulator';
   }
 
@@ -3318,7 +3318,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       labelHit.setAttribute('x', mid.x - 22 * screenScale);
       labelHit.setAttribute('y', mid.y - 20 * screenScale);
       labelHit.setAttribute('width', 44 * screenScale);
-      labelHit.setAttribute('height', 24 * screenScale);
+      labelHit.setAttribute('height', 28 * screenScale);
       labelHit.setAttribute('rx', 8 * screenScale);
       labelHit.setAttribute('class', 'edge-label-hit');
       labelHit.setAttribute('tabindex', '0');
@@ -3415,8 +3415,9 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       const closeIcon = rawIcon.lastIndexOf('</svg>');
       const iconInner = rawIcon ? rawIcon.slice(rawIcon.indexOf('>') + 1, closeIcon >= 0 ? closeIcon : rawIcon.length) : '';
       const role = { edge: 'edge', compute: 'compute', data: 'data', ai: 'AI', external: 'external' }[def.group] || '';
-      const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic' };
-      const faceName = n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
+        const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic' };
+        const trafficName = /storefront/i.test(n.alias || '') ? 'Shop' : /catalog|sync/i.test(n.alias || '') ? 'Sync' : 'Traffic';
+        const faceName = n.type === 'traffic' ? trafficName : n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
       el.innerHTML =
         '<rect class="node-hit" x="-6" y="-6" width="108" height="126"/>' +
         '<g class="nbox ' + cls + '" style="--c:' + groupColor(n.type) + '">' +
@@ -4023,18 +4024,29 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
     });
   }
 
-  function fit() {
+  function frame(zoom) {
     if (!state.nodes.length) return;
     const minX = Math.min(...state.nodes.map(n => n.x)) - 20;
     const maxX = Math.max(...state.nodes.map(n => n.x + 98)) + 20;
     const minY = Math.min(...state.nodes.map(n => n.y)) - 20;
     const maxY = Math.max(...state.nodes.map(n => n.y + 120)) + 20;
     const w = $('#canvas').clientWidth, h = $('#canvas').clientHeight;
-    const z = Math.max(0.7, Math.min(1, Math.min(w / (maxX - minX), h / (maxY - minY))));
+    const fitZoom = Math.max(0.35, Math.min(1, Math.min(w / (maxX - minX), h / (maxY - minY))));
+    const z = zoom == null ? fitZoom : zoom;
     state.zoom = z;
     state.px = (w - (maxX - minX) * z) / 2 - minX * z;
     state.py = (h - (maxY - minY) * z) / 2 - minY * z;
     render();
+  }
+
+  function fit() {
+    viewMode = 'fit';
+    frame();
+  }
+
+  function detail() {
+    viewMode = 'detail';
+    frame(0.7);
   }
 
   function loadTemplate() {
@@ -4069,7 +4081,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
     state.selEdge = null;
     compute();
     render();
-    fit();
+    detail();
   }
 
   function chaos(key) {
@@ -4202,9 +4214,10 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   $('#speed-eq').innerHTML = '\u00d7 \u00b7 ' + speedEq(state.speed);
   $$('.chaos-btn').forEach(b => b.addEventListener('click', () => chaos(b.dataset.c)));
 
-  $('#zoomin').addEventListener('click', () => { state.zoom = Math.min(1.8, state.zoom * 1.15); render(); });
-  $('#zoomout').addEventListener('click', () => { state.zoom = Math.max(0.7, state.zoom / 1.15); render(); });
+  $('#zoomin').addEventListener('click', () => { viewMode = 'detail'; state.zoom = Math.min(1.8, state.zoom * 1.15); render(); });
+  $('#zoomout').addEventListener('click', () => { viewMode = 'detail'; state.zoom = Math.max(0.7, state.zoom / 1.15); render(); });
   $('#fit').addEventListener('click', fit);
+  $('#detail').addEventListener('click', detail);
   $('#budget').addEventListener('change', () => {
     const inp = $('#budget');
     const budget = UX.parseDecimalInput(inp.value, 1);
@@ -4240,6 +4253,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   });
   $('#canvas').addEventListener('wheel', ev => {
     ev.preventDefault();
+    viewMode = 'detail';
     state.zoom = Math.max(0.7, Math.min(1.8, state.zoom * (ev.deltaY < 0 ? 1.08 : 0.93)));
     render();
   }, { passive: false });
@@ -4280,13 +4294,15 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   });
 
   let rz = null;
-  const refit = () => { clearTimeout(rz); rz = setTimeout(() => fit(), 140); };
+  const refit = () => { clearTimeout(rz); rz = setTimeout(() => viewMode === 'fit' ? fit() : detail(), 140); };
   const onResize = () => { syncPanels(); refit(); };
   window.addEventListener('resize', onResize);
   if (window.ResizeObserver) new ResizeObserver(refit).observe($('#canvas'));
 
   const app = document.querySelector('.app');
   const mobile = window.matchMedia('(max-width: 700px)');
+  const narrow = window.matchMedia('(max-width: 900px)');
+  let narrowActive = null;
   let openSheet = null;
 
   function setPanelClosed(panel, closed) {
@@ -4297,6 +4313,9 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   function syncPanels() {
     const isMobile = mobile.matches;
     app.classList.toggle('mobile', isMobile);
+    const narrowDesktop = !isMobile && narrow.matches;
+    if (narrowDesktop && narrowActive !== true) app.classList.add('no-insp');
+    narrowActive = narrowDesktop;
     if (!isMobile) {
       app.classList.remove('palette-open', 'right-open');
       openSheet = null;
@@ -4397,6 +4416,8 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   $('#sheet-scrim').addEventListener('click', closeMobileSheet);
   if (mobile.addEventListener) mobile.addEventListener('change', syncPanels);
   else mobile.addListener(syncPanels);
+  if (narrow.addEventListener) narrow.addEventListener('change', syncPanels);
+  else narrow.addListener(syncPanels);
   syncPanels();
 
   const tabCost = $('#tab-cost'), tabComponents = $('#tab-components');
@@ -4502,7 +4523,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       applyModel(model);
       syncRunControl();
       render();
-      if (doFit) fit();
+      if (doFit) detail();
       if (warning) toast(warning);
       return true;
     } catch (err) {
@@ -4611,6 +4632,10 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
     const el = $('#save-status');
     el.textContent = saveState.message;
     el.dataset.phase = saveState.phase;
+    const indicator = $('#save-indicator');
+    const labels = { saved: 'Saved', unsaved: 'Unsaved', saving: 'Saving', error: 'Error', local: 'Local' };
+    indicator.textContent = labels[saveState.phase] || 'Local';
+    indicator.dataset.phase = saveState.phase;
   }
 
   function setSave(event, retry, scope) {
@@ -4869,7 +4894,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
         const before = state.nodes.map(n => n.id).join('|');
         if (applyScenario(msg.scenario, false, storage)) {
           booted = true;
-          if (state.nodes.map(n => n.id).join('|') !== before) fit();
+          if (state.nodes.map(n => n.id).join('|') !== before) detail();
           if (!pendingSave) setSave({ type: state.dirty ? 'unsaved' : 'saved' });
           toast('Scenario updated from the server');
         }
