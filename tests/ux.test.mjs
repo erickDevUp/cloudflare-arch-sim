@@ -6,8 +6,12 @@ import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const ux = require('../src/ux.js');
 const core = require('../src/state-core.cjs');
+const pricing = require('../src/pricing.js');
+const engine = require('../src/engine.js');
+const scenario = require('../src/scenario.js');
+const catalog = require('../src/catalog.js');
 
-globalThis.CATALOG = { types: { workers: { name: 'Workers' }, traffic: { name: 'Traffic' } } };
+globalThis.CATALOG = catalog;
 
 const luminance = hex => {
   const channels = hex.match(/../g).map(value => parseInt(value, 16) / 255)
@@ -68,7 +72,7 @@ test('decimal input parser accepts comma and dot decimals and rejects invalid or
 test('user capacity splits current users into included and extra rows', () => {
   const result = {
     plan: 'paid', base: 5,
-    lines: [{ label: 'Workers requests', used: 5000, included: 10000 }]
+    lines: [{ id: 'workersRequests', label: 'Workers requests', used: 5000, included: 10000 }]
   };
   assert.equal(ux.userCapacity(result, { workersRequests: 0 }, 100), null);
   assert.deepEqual(ux.userCapacity(result, { workersRequests: 5000 }, 100), {
@@ -76,9 +80,47 @@ test('user capacity splits current users into included and extra rows', () => {
   });
   assert.deepEqual(ux.userCapacity({
     plan: 'paid', base: 5,
-    lines: [{ label: 'Workers requests', used: 15000, included: 10000 }]
+    lines: [{ id: 'workersRequests', label: 'Workers requests', used: 15000, included: 10000 }]
   }, { workersRequests: 15000 }, 100), {
     base: 100, extra: 50, total: 150, label: 'Workers requests', limit: 10000
+  });
+});
+
+test('user capacity ignores Workers AI when it has the highest allowance ratio', () => {
+  const result = {
+    plan: 'paid', base: 5,
+    lines: [
+      { id: 'workersAiNeurons', label: 'Workers AI Neurons', used: 1000000, included: 1000 },
+      { id: 'workersRequests', label: 'Workers requests', used: 5000, included: 10000 }
+    ]
+  };
+  const capacity = ux.userCapacity(result, { workersRequests: 5000 }, 100);
+  assert.deepEqual(capacity, {
+    base: 50, extra: 0, total: 50, label: 'Workers requests', limit: 10000
+  });
+  const chosen = result.lines.find(line => line.label === capacity.label);
+  assert.ok(pricing.planAllowanceIds.includes(chosen.id));
+});
+
+test('default scenario capacity uses Durable Objects requests instead of Workers AI', () => {
+  const raw = JSON.parse(readFileSync(new URL('../scenario.json', import.meta.url), 'utf8'));
+  const validated = scenario.validate(raw, catalog);
+  assert.equal(validated.error, null);
+  assert.equal(validated.dropped, 0);
+  const current = validated.scenario;
+  const params = Object.fromEntries(current.nodes.map(node => [node.id, node.p]));
+  const model = engine.compute(current.nodes, current.edges, catalog.types, params, {}, {}, pricing.hoursPerMonth);
+  const usage = engine.usage(current.nodes, model.res, params, pricing.hoursPerMonth);
+  const result = pricing.monthlyCost('paid', Object.assign({}, usage, {
+    rateMonthly: pricing.monthlyUsage(model.rate)
+  }));
+  const capacity = ux.userCapacity(result, usage, 100);
+  assert.ok(capacity);
+  assert.notEqual(capacity.label, 'Workers AI Neurons');
+  assert.notEqual(capacity.base, 153);
+  assert.deepEqual(capacity, {
+    base: 10000, extra: 116144, total: 126144,
+    label: 'Durable Objects requests', limit: 1000000
   });
 });
 

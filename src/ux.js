@@ -74,7 +74,10 @@
   function userCapacity(res, usage, requestsPerUserPerMonth) {
     if (!res || res.plan === 'custom' || !usage || !(usage.workersRequests > 0) ||
         !(requestsPerUserPerMonth > 0) || !Array.isArray(res.lines)) return null;
-    const first = res.lines.filter(l => l.period !== 'per request' && l.used > 0)
+    const planAllowanceIds = root.PRICING && root.PRICING.planAllowanceIds;
+    if (!planAllowanceIds) return null;
+    const first = res.lines.filter(l => planAllowanceIds.includes(l.id) &&
+      l.period !== 'per request' && l.used > 0)
       .reduce((a, l) => {
         const limit = l.limit != null ? l.limit : l.included;
         const ratio = limit > 0 ? l.used / limit : 0;

@@ -612,6 +612,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
     custom: { base: 0 }
   };
 
+  const PLAN_ALLOWANCE_IDS = Object.freeze([
+    'workersRequests', 'workersCpuMs', 'd1Rows', 'doRequests', 'doGbS',
+    'doSqlRowsRead', 'doSqlRowsWritten', 'doSqlStoredGb', 'kvReads', 'queueOps',
+    'r2ClassA', 'r2ClassB', 'r2StorageGb', 'imagesTransformed', 'imagesStored',
+    'imagesDelivered', 'streamStoredMinutes', 'streamDeliveredMinutes'
+  ]);
+
   const DIMS = [
     {
       id: 'workersRequests', label: 'Workers requests', unit: 1e6, usageUnit: 'requests/month',
@@ -795,7 +802,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 
   const api = {
     asOf: '2026-11-24', hoursPerMonth: HOURS_PER_MONTH, sources: SOURCES,
-    plans: PLANS, dims: DIMS, monthlyCost, monthlyUsage, modelSpend
+    plans: PLANS, dims: DIMS, planAllowanceIds: PLAN_ALLOWANCE_IDS,
+    monthlyCost, monthlyUsage, modelSpend
   };
   /** @type {any} */ (root).PRICING = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -2997,7 +3005,10 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   function userCapacity(res, usage, requestsPerUserPerMonth) {
     if (!res || res.plan === 'custom' || !usage || !(usage.workersRequests > 0) ||
         !(requestsPerUserPerMonth > 0) || !Array.isArray(res.lines)) return null;
-    const first = res.lines.filter(l => l.period !== 'per request' && l.used > 0)
+    const planAllowanceIds = root.PRICING && root.PRICING.planAllowanceIds;
+    if (!planAllowanceIds) return null;
+    const first = res.lines.filter(l => planAllowanceIds.includes(l.id) &&
+      l.period !== 'per request' && l.used > 0)
       .reduce((a, l) => {
         const limit = l.limit != null ? l.limit : l.included;
         const ratio = limit > 0 ? l.used / limit : 0;
@@ -3782,8 +3793,9 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   function capacityHtml(res, usage) {
     const capacity = UX.userCapacity(res, usage, REQ_PER_USER_PER_MONTH);
     if (!capacity) return '';
-    const tip = 'Estimate based on ' + REQ_PER_USER_PER_MONTH +
-      ' requests per user per month. First limit: ' + capacity.label +
+    const tip = 'Estimate under the $' + res.base +
+      ' plan based on ' + REQ_PER_USER_PER_MONTH +
+      ' requests per user per month. Binding plan allowance: ' + capacity.label +
       ' (' + human(capacity.limit) + '/month).';
     const row = (label, value) => '<div class="capacity-row"><span>' + label +
       '</span><b>' + value.toLocaleString() + ' users</b></div>';
