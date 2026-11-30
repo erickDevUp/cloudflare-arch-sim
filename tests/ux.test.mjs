@@ -1,12 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const ux = require('../src/ux.js');
 const core = require('../src/state-core.cjs');
 
 globalThis.CATALOG = { types: { workers: { name: 'Workers' }, traffic: { name: 'Traffic' } } };
+
+const luminance = hex => {
+  const channels = hex.match(/../g).map(value => parseInt(value, 16) / 255)
+    .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+};
+const contrast = (foreground, background) => {
+  const a = luminance(foreground), b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+const gridColor = '6f6961'.match(/../g).map((value, index) => {
+  const foreground = parseInt(value, 16);
+  const background = parseInt('faf3e9'.match(/../g)[index], 16);
+  return Math.round(foreground * 0.09 + background * 0.91).toString(16).padStart(2, '0');
+}).join('');
 
 test('save status distinguishes saving, saved, rejection, server and network failures', () => {
   assert.equal(ux.saveStatus({ type: 'local' }).message, 'Local only');
@@ -140,45 +156,143 @@ test('recovered bootstrap keeps pending or dirty local edits instead of applying
   assert.equal(core.bootstrapAction(true, true, true), 'identity');
 });
 
-test('lifecycle phases map node types without changing simulator semantics', () => {
-  assert.equal(ux.phaseForType('traffic'), 0);
-  assert.equal(ux.phaseForType('cache'), 1);
-  assert.equal(ux.phaseForType('workers'), 2);
-  assert.equal(ux.phaseForType('durable_objects'), 3);
-  assert.equal(ux.phaseForType('r2'), 4);
-  assert.equal(ux.phaseForType('workers_ai'), 5);
-  assert.equal(ux.phaseForType('queues'), 6);
+test('workspace keeps the legacy inspector and palette without course navigation', () => {
+  const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const build = readFileSync(new URL('../build.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /PASO|PROBLEMA|CONVIENE SABER|QUÉ CAMBIÓ|APRENDERÁS|PROGRESO|EN ESTA SIMULACIÓN|nav-simulator|nav-lifecycle|nav-costs|global-search|help-popover|theme-toggle/);
+  assert.match(html, /id="palette-list"/);
+  assert.match(html, /id="search"[^>]*aria-label="Search components"/);
+  assert.doesNotMatch(html, /lesson-|breadcrumb|lesson-subtitle/);
+  assert.match(html, /aria-label="Costs and component inspector"/);
+  assert.match(html, /id="tab-cost"[^>]*>Costs<\/button>/);
+  assert.match(html, /id="tab-components"[^>]*>Inspector<\/button>/);
+  assert.match(html, /class="locale-pill"[^>]*>ES<\/span>/);
+  assert.match(html, /class="skip-link" href="#canvas-controls"/);
+  assert.match(html, /id="header-tog-pal"[^>]*aria-controls="palette"[^>]*aria-expanded="true"/);
+  assert.match(html, /id="header-tog-insp"[^>]*aria-controls="right-panel"[^>]*aria-expanded="true"/);
+  const paletteToggle = html.match(/<button id="header-tog-pal"[\s\S]*?<\/button>/)[0];
+  const inspectorToggle = html.match(/<button id="header-tog-insp"[\s\S]*?<\/button>/)[0];
+  assert.match(paletteToggle, /<svg class="toggle-icon" viewBox="0 0 24 24"/);
+  assert.match(inspectorToggle, /<svg class="toggle-icon" viewBox="0 0 24 24"/);
+  assert.match(build, /panel-left-close/);
+  assert.match(build, /panel-left-open/);
+  assert.match(build, /panel-right-close/);
+  assert.match(build, /panel-right-open/);
+  assert.match(build, /'link'/);
+  assert.match(build, /'file-json'/);
+  assert.match(html, /<div class="stage-bar">\s*<div class="alerts"/);
+  const header = html.match(/<header class="top">[\s\S]*?<\/header>/)[0];
+  assert.match(header, /id="top-tog-pal"[\s\S]*?class="logo"/);
+  assert.match(header, /id="top-tog-insp"[\s\S]*?id="save-indicator"[\s\S]*?class="locale-pill"[\s\S]*?id="copy-link"[\s\S]*?id="copy-json"/);
+  assert.match(header, /id="copy-link"[^>]*aria-label="Copy link"[^>]*title="Copy link"/);
+  assert.match(header, /id="copy-json"[^>]*aria-label="Copy JSON"[^>]*title="Copy JSON"/);
+  assert.doesNotMatch(header, /share-full|share-short/);
+  const simulator = html.match(/<section class="simulator-head"[\s\S]*?<\/section>/)[0];
+  const controls = html.match(/<div class="canvas-controls"[\s\S]*?<\/div>/)[0];
+  assert.doesNotMatch(header, /top-actions|reset-top|id="fit"/);
+  assert.match(simulator, /id="simulator-title"/);
+  assert.doesNotMatch(simulator, /copy-link|copy-json|breadcrumb|subtitle/);
+  assert.match(controls, /id="canvas-controls" tabindex="-1"/);
+  assert.match(controls, /id="start"[^>]*>Start simulation<\/button>/);
+  assert.match(controls, /id="reset"/);
+  assert.match(controls, /id="fit"/);
+  assert.match(controls, /id="detail"/);
+  assert.doesNotMatch(controls, /id="repeat"/);
+  assert.match(controls, /id="tog-pal"[^>]*><svg class="toggle-icon"/);
+  assert.match(controls, /id="tog-insp"[^>]*><svg class="toggle-icon"/);
+  assert.match(app, /state\.running \? 'Pause simulation' : 'Start simulation'/);
+  assert.match(app, /const GROUPS = window\.CATALOG\.groups/);
+  assert.match(app, /class', 'edge-hit'/);
+  assert.match(app, /class', 'edge-label-hit'/);
+  assert.match(app, /const screenScale = 1 \/ Math\.max\(state\.zoom, 0\.01\)/);
+  assert.match(app, /class="nlabel" x="34" y="62"/);
+  assert.match(app, /class="nrole" x="70" y="76"/);
+  assert.match(app, /fitText\(faceName, 7\)/);
+  assert.match(app, /fitText\(badge\(n, r, true\), 4\)/);
+  assert.match(app, /shareIcon\('link'\)/);
+  assert.match(app, /shareIcon\('file-json'\)/);
+  assert.match(app, /storefront[\s\S]*?Shop/);
+  assert.match(app, /catalog\|sync[\s\S]*?Sync/);
+  assert.doesNotMatch(app, /const compact = state\.zoom < 0\.65/);
+  assert.match(app, /Math\.max\(0\.7/);
+  assert.match(app, /Math\.max\(0\.35/);
+  assert.match(app, /frame\(0\.7\)/);
+  assert.match(app, /max-width: 900px/);
+  assert.match(app, /class="node-focus-ring"/);
+  assert.match(app, /function syncSvgFocus\(\)/);
+  assert.match(app, /\$\('#tog-insp-label'\)/);
+  assert.match(app, /paletteClosed \? 'panel-left-open' : 'panel-left-close'/);
+  assert.match(app, /inspectorClosed \? 'panel-right-open' : 'panel-right-close'/);
+  assert.match(app, /\$\('#top-tog-pal'\)\.addEventListener/);
+  assert.match(app, /\$\('#top-tog-insp'\)\.addEventListener/);
+  assert.match(app, /class="field-label"/);
+  assert.match(app, /edge-share-hint/);
+  assert.doesNotMatch(app, /\$\('#repeat'\)/);
+  assert.doesNotMatch(app, /guideStep|guideFocus|guideBaseline|renderGuide|setGuideStep|phaseForType/);
+  assert.doesNotMatch(styles, /data-theme="dark"|timeline-card|guide-card|learn-card|phase-focus/);
+  assert.match(styles, /\.skip-link:focus\{transform:none/);
+  assert.match(styles, /\.edge-hit\{[^}]*stroke-width:18[^}]*vector-effect:non-scaling-stroke/);
+  assert.match(styles, /\.edge-hit:hover \+ \.edge/);
+  assert.match(styles, /\.alerts\{position:static[^}]*z-index:6/);
+  assert.match(styles, /\.toast\{[^}]*z-index:6/);
+  assert.match(styles, /\.node-focus-ring\{[^}]*vector-effect:non-scaling-stroke/);
+  assert.match(styles, /\.node(?::focus|\.focus) \.node-focus-ring\{stroke:var\(--green-ink\)/);
+  assert.match(styles, /\.edge-label-hit\{[^}]*vector-effect:non-scaling-stroke/);
+  assert.match(styles, /\.speeds input\{[^}]*min-height:32px/);
+  assert.match(styles, /\.ghost\{[^}]*min-height:28px/);
+  assert.match(styles, /\.canvas-pill\{[^}]*min-height:28px/);
+  assert.match(styles, /\.canvas-pill\.primary\{[^}]*min-height:32px/);
+  assert.match(styles, /\.tab\{[^}]*min-height:32px/);
+  assert.match(styles, /\.field input,\.field select\{[^}]*min-height:32px/);
+  assert.match(styles, /\.plan-in\{[^}]*min-height:28px/);
+  assert.match(styles, /\.simulator-head\{padding:8px 24px\}/);
+  assert.match(styles, /@media\(max-width:900px\)\{[^}]*\.metrics\{[^}]*repeat\(3/);
+  assert.match(styles, /@media\(max-width:900px\)\{[\s\S]*?\.chaos\{[^}]*flex-wrap:wrap/);
+  assert.match(styles, /\.save-indicator\[data-phase="saved"\]/);
+  assert.match(styles, /\.share-button\{[^}]*width:28px[^}]*height:28px/);
+  assert.match(styles, /\.tab\{[^}]*border-bottom:2px solid transparent[^}]*border-radius:0/);
+  assert.match(styles, /\.tab\.on\{[^}]*border-bottom-color:var\(--green-ink\)[^}]*font-weight:600/);
+  assert.doesNotMatch(styles, /\.tab\.on\{[^}]*box-shadow:(?!none)/);
+  assert.doesNotMatch(styles, /lesson-|breadcrumb/);
+  assert.match(styles, /\.sheet-head\{display:flex/);
+  assert.match(styles, /\.header-toggle\.top-panel-toggle\{display:none\}/);
+  assert.match(styles, /\.app:not\(\.mobile\)\.no-pal #top-tog-pal/);
+  assert.match(styles, /\.app:not\(\.mobile\)\.no-insp #top-tog-insp/);
+  assert.doesNotMatch(styles, /#header-tog-(?:pal|insp)\{position:fixed/);
+  assert.doesNotMatch(styles, /\.header-toggle\[aria-expanded="(?:true|false)"\] \.toggle-icon\{transform:/);
+  assert.match(styles, /--rust-ink:#8f3f20/);
+  assert.match(styles, /--metric-label:#3f3a34/);
+  assert.match(styles, /outline:2px solid var\(--green-ink\)/);
+  assert.match(styles, /\.canvas-pill\.primary\{[^}]*3px 3px 0/);
+  assert.match(styles, /\.panel-toggle\[aria-expanded="true"\] \.toggle-icon\{transform:rotate\(180deg\)/);
+  assert.match(styles, /--bead-request:#b5522f/);
+  assert.match(styles, /\.bead\{fill:var\(--bead-request\);stroke:var\(--bead-request-stroke\)/);
+  assert.match(styles, /\.legend-dot\.request\{background:var\(--bead-request\)/);
+  assert.match(styles, /\.legend-dot\.response\{background:var\(--bead-response\)/);
+  assert.match(styles, /\.legend-dot\.risk\{background:var\(--bead-risk\)/);
+  assert.match(styles, /\.nlabel\{font:800 13px/);
+  assert.match(styles, /\.nrole\{font:400 11px/);
+  assert.match(styles, /\.nbadge\{font:600 12px/);
+  assert.match(styles, /\.nrate\{font:600 10px/);
 });
 
-test('guided steps report live model health instead of fixed lesson data', () => {
-  const healthy = ux.guideContent(2, {
-    nodes: [{ type: 'workers', r: { lambda: 12, util: 0.45, err: 0, lat: 0.02 } }],
-    sourceRate: 12, requests: 120, pathLat: 0.08
-  });
-  assert.equal(healthy.status, 'OK');
-  assert.match(healthy.caseText, /45%/);
-  assert.equal(healthy.checklist.every(item => item.checked), true);
-
-  const saturated = ux.guideContent(2, {
-    nodes: [{ type: 'workers', r: { lambda: 120, util: 1.2, err: 0.1, lat: 0.9 } }],
-    sourceRate: 120, requests: 1200, pathLat: 0.9
-  });
-  assert.equal(saturated.status, 'PROBLEMA');
-  assert.equal(saturated.checklist[2].checked, false);
-
-  const missing = ux.guideContent(5, { nodes: [], sourceRate: 0, requests: 0, pathLat: 0 });
-  assert.equal(missing.status, 'PROBLEMA');
-  assert.match(missing.caseText, /Añade AI Gateway/);
+test('bead palette keeps non-text contrast on paper and the canvas grid', () => {
+  for (const color of ['b5522f', '6d2e16', '3f6f32', '294f22', '8f2f24']) {
+    assert.ok(contrast(color, 'f4ebe0') >= 3, color + ' on paper');
+    assert.ok(contrast(color, gridColor) >= 3, color + ' on grid');
+  }
 });
 
-test('guide change deltas use runtime counters and identify a reset', () => {
-  const baseline = { time: 10, requests: 100, spent: 0.25, modelSpent: 0.5 };
-  assert.deepEqual(ux.guideChanges(baseline, { time: 25, requests: 160, spent: 0.5, modelSpent: 0.75 }), {
-    reset: false, seconds: 15, requests: 60, cloudflare: 0.25, model: 0.25
-  });
-  assert.deepEqual(ux.guideChanges(baseline, { time: 0, requests: 0, spent: 0, modelSpent: 0 }), {
-    reset: true, seconds: 0, requests: 0, cloudflare: 0, model: 0
-  });
+test('text and focus colors meet WCAG contrast on paper, sheet, card, and tinted metrics', () => {
+  for (const background of ['f4ebe0', 'faf3e9', 'f8f0e6']) {
+    assert.ok(contrast('8f3f20', background) >= 4.5, 'rust text on ' + background);
+    assert.ok(contrast('426837', background) >= 3, 'focus ring on ' + background);
+  }
+  for (const background of ['cfe3b2', 'e7ddf5', 'fcdcbd']) {
+    assert.ok(contrast('3f3a34', background) >= 4.5, 'metric label on ' + background);
+  }
 });
 
 test('state core centralizes saving and persisted identity transitions', () => {

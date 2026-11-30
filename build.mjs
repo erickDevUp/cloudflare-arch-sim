@@ -9,7 +9,7 @@ fs.writeFileSync(path.join(src, 'state-core.cjs'), stateCore);
 
 const iconNames = ['activity', 'globe', 'shield', 'shield-check', 'layers', 'zap', 'box',
   'list-ordered', 'database', 'key-round', 'archive', 'scan-search', 'route', 'sparkles', 'plug',
-  'image', 'video'];
+  'image', 'video', 'panel-left-close', 'panel-left-open', 'panel-right-close', 'panel-right-open', 'link', 'file-json'];
 
 const icons = {};
 for (const name of iconNames) {

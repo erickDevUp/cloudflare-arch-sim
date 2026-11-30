@@ -397,6 +397,7 @@ test('failed autosave clears pending error and Retry when a peer saves the ident
 
   first.editRate(20);
   assert.equal(first.window.document.querySelector('#save-status').textContent, 'Saving scenario…');
+  assert.equal(first.window.document.querySelector('#save-indicator').textContent, 'Saving');
   first.runTimers();
   await flush();
   assert.equal(first.posts.length, 1);
@@ -407,6 +408,7 @@ test('failed autosave clears pending error and Retry when a peer saves the ident
   assert.equal(failed.dirty, true);
   assert.equal(failed.saveError.code, 'SAVE_FAILED');
   assert.equal(first.window.document.querySelector('#save-status').dataset.phase, 'error');
+  assert.equal(first.window.document.querySelector('#save-indicator').textContent, 'Error');
   assert.equal(first.window.document.querySelector('#channel-error').hidden, false);
   assert.equal(first.window.document.querySelector('#error-retry').hidden, false);
 
@@ -434,6 +436,7 @@ test('failed autosave clears pending error and Retry when a peer saves the ident
   assert.equal(after.requestCount, before.requestCount);
   assert.equal(first.window.document.querySelector('#save-status').textContent, 'All changes saved');
   assert.equal(first.window.document.querySelector('#save-status').dataset.phase, 'saved');
+  assert.equal(first.window.document.querySelector('#save-indicator').textContent, 'Saved');
   assert.equal(first.window.document.querySelector('#channel-error').hidden, true);
   assert.equal(first.window.document.querySelector('#error-retry').hidden, true);
   assert.equal(first.posts.length, 1);
@@ -490,23 +493,69 @@ test('DOM normalizes missing shares and defaults new connections to 100%', async
 });
 
 test('DOM edge inspector edits shares and animates 90/10 while zero stays idle', async () => {
-  const { window, edgeLayer, shareInput, inspector } = await browser(splitScenario());
+  const { window, edgeLayer, shareInput, inspector, runTimers } = await browser(splitScenario());
   const state = window.SIM_API.getState().data;
   assert.equal(state.nodes.main.lambda, 9);
   assert.equal(state.nodes.secondary.lambda, 1);
   assert.equal(state.nodes.off.lambda, 0);
   assert.deepEqual(edgeLayer.children.filter(el => el.getAttribute('class') === 'edge-label').map(el => el.textContent), ['90%', '10%', '0%']);
+  const hitPath = edgeLayer.children.find(el => el.getAttribute('class') === 'edge-hit');
+  const labelHit = edgeLayer.children.find(el => el.getAttribute('class') === 'edge-label-hit');
+  assert.match(hitPath.getAttribute('d'), /^M126,48/);
+  assert.match(hitPath.getAttribute('d'), /206,48$/);
+  assert.ok(Number(labelHit.getAttribute('width')) >= 44);
+  assert.ok(Number(labelHit.getAttribute('height')) >= 24);
 
+  hitPath.dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} });
+  assert.match(inspector.innerHTML, /Share %/);
+  edgeLayer.children.find(el => el.getAttribute('class').indexOf('edge-label') === 0 && el.textContent === '90%')
+    .dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} });
+  assert.match(inspector.innerHTML, /Share %/);
+  shareInput.clearListeners();
   edgePath(edgeLayer, 'source', 'main').dispatchEvent({ type: 'pointerdown', preventDefault() {}, stopPropagation() {} });
   assert.match(inspector.innerHTML, /Share %/);
+  assert.equal(window.document.querySelector('#tog-insp-label').textContent, 'Inspector');
   shareInput.value = '101';
   shareInput.dispatchEvent({ type: 'input' });
   assert.equal(window.__SIM__.export().edges[0].weight, 90);
   assert.equal(window.document.querySelector('#edge-weight-hint').textContent, 'Enter 0–100.');
 
-  shareInput.value = '90,0';
+  shareInput.value = '';
   shareInput.dispatchEvent({ type: 'input' });
+  assert.equal(shareInput.value, '');
   assert.equal(window.__SIM__.export().edges[0].weight, 90);
+  shareInput.dispatchEvent({ type: 'change' });
+  shareInput.dispatchEvent({ type: 'blur' });
+  assert.equal(shareInput.value, '90');
+  assert.equal(window.__SIM__.export().edges[0].weight, 90);
+  assert.equal(window.document.querySelector('#edge-weight-hint').textContent, 'Enter 0–100.');
+  runTimers(2000);
+  assert.equal(window.document.querySelector('#edge-weight-hint').textContent, '');
+
+  shareInput.value = '37';
+  shareInput.dispatchEvent({ type: 'input' });
+  assert.equal(shareInput.value, '37');
+  assert.equal(window.__SIM__.export().edges[0].weight, 90);
+  shareInput.dispatchEvent({ type: 'blur' });
+  assert.equal(shareInput.value, '37');
+  assert.equal(window.__SIM__.export().edges[0].weight, 37);
+
+  shareInput.value = '37,5';
+  shareInput.dispatchEvent({ type: 'input' });
+  shareInput.dispatchEvent({ type: 'change' });
+  assert.equal(shareInput.value, '37.5');
+  assert.equal(window.__SIM__.export().edges[0].weight, 37.5);
+
+  shareInput.value = 'invalid';
+  shareInput.dispatchEvent({ type: 'input' });
+  shareInput.dispatchEvent({ type: 'change' });
+  shareInput.dispatchEvent({ type: 'blur' });
+  assert.equal(shareInput.value, '37.5');
+  assert.equal(window.__SIM__.export().edges[0].weight, 37.5);
+  assert.equal(window.document.querySelector('#edge-weight-hint').textContent, 'Enter 0–100.');
+  runTimers(2000);
+  assert.equal(window.document.querySelector('#edge-weight-hint').textContent, '');
+
   window.SIM_API.start();
   window.__frame(1000);
   assert.ok(visibleBeads(edgeLayer, 'source', 'main') > visibleBeads(edgeLayer, 'source', 'secondary'));
@@ -515,7 +564,83 @@ test('DOM edge inspector edits shares and animates 90/10 while zero stays idle',
 
   shareInput.value = '0';
   shareInput.dispatchEvent({ type: 'input' });
+  shareInput.dispatchEvent({ type: 'change' });
   window.__frame(2000);
   assert.equal(window.SIM_API.getState().data.nodes.main.lambda, 0);
   assert.equal(visibleBeads(edgeLayer, 'source', 'main'), 0);
+});
+
+test('DOM keeps node typography inside the token at minimum zoom and renders a focus ring', async () => {
+  const { window } = await browser(splitScenario());
+  const zoomOut = window.document.querySelector('#zoomout');
+  for (let index = 0; index < 4; index++) zoomOut.dispatchEvent({ type: 'click' });
+  const markup = window.document.querySelector('#node-layer').children[0].innerHTML;
+  assert.equal(window.document.querySelector('#zoomlabel').textContent, '70%');
+  assert.match(markup, /class="node-focus-ring"/);
+  assert.match(markup, /class="nlabel" x="34" y="62"/);
+  assert.match(markup, /class="nrole" x="70" y="76"/);
+  assert.match(markup, /class="nrate" x="77" y="62"/);
+  assert.doesNotMatch(markup, /class="n(?:label|role|badge|rate)"[^>]*style="font-size:/);
+});
+
+test('DOM Fit view frames the full graph and Detail restores readable zoom', async () => {
+  const raw = {
+    version: 1,
+    name: 'Wide graph',
+    nodes: [
+      { id: 'source', type: 'traffic', x: 0, y: 0, p: { rate: 10 } },
+      { id: 'api', type: 'workers', x: 4000, y: 0 }
+    ],
+    edges: [{ from: 'source', to: 'api' }]
+  };
+  const { window } = await browser(raw);
+  assert.equal(window.document.querySelector('#zoomlabel').textContent, '70%');
+  window.document.querySelector('#fit').dispatchEvent({ type: 'click' });
+  assert.equal(window.document.querySelector('#zoomlabel').textContent, '35%');
+  window.document.querySelector('#detail').dispatchEvent({ type: 'click' });
+  assert.equal(window.document.querySelector('#zoomlabel').textContent, '70%');
+});
+
+test('DOM uses distinct short labels for storefront and catalog traffic', async () => {
+  const raw = {
+    version: 1,
+    name: 'Traffic labels',
+    nodes: [
+      { id: 'shop', type: 'traffic', alias: 'Storefront traffic', p: { rate: 10 } },
+      { id: 'sync', type: 'traffic', alias: 'Catalog sync', p: { rate: 1 } }
+    ],
+    edges: []
+  };
+  const { window } = await browser(raw);
+  const labels = window.document.querySelector('#node-layer').children.map(el => el.innerHTML.match(/class="nlabel"[^>]*>([^<]+)/)[1]);
+  assert.deepEqual(labels, ['Shop', 'Sync']);
+});
+
+test('DOM header toggles collapse and reopen both side panels', async () => {
+  const { window } = await browser(splitScenario());
+  const app = window.document.querySelector('.app');
+  const palette = window.document.querySelector('#header-tog-pal');
+  const inspector = window.document.querySelector('#header-tog-insp');
+  const topPalette = window.document.querySelector('#top-tog-pal');
+  const topInspector = window.document.querySelector('#top-tog-insp');
+  assert.match(palette.innerHTML, /data-icon="panel-left-close"/);
+  assert.match(inspector.innerHTML, /data-icon="panel-right-close"/);
+  palette.dispatchEvent({ type: 'click' });
+  inspector.dispatchEvent({ type: 'click' });
+  assert.equal(app.classList.contains('no-pal'), true);
+  assert.equal(app.classList.contains('no-insp'), true);
+  assert.equal(palette.getAttribute('aria-expanded'), 'false');
+  assert.equal(inspector.getAttribute('aria-expanded'), 'false');
+  assert.equal(topPalette.getAttribute('aria-expanded'), 'false');
+  assert.equal(topInspector.getAttribute('aria-expanded'), 'false');
+  assert.match(topPalette.innerHTML, /data-icon="panel-left-open"/);
+  assert.match(topInspector.innerHTML, /data-icon="panel-right-open"/);
+  topPalette.dispatchEvent({ type: 'click' });
+  topInspector.dispatchEvent({ type: 'click' });
+  assert.equal(app.classList.contains('no-pal'), false);
+  assert.equal(app.classList.contains('no-insp'), false);
+  assert.equal(palette.getAttribute('aria-expanded'), 'true');
+  assert.equal(inspector.getAttribute('aria-expanded'), 'true');
+  assert.match(palette.innerHTML, /data-icon="panel-left-close"/);
+  assert.match(inspector.innerHTML, /data-icon="panel-right-close"/);
 });

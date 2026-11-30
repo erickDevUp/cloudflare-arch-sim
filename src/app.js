@@ -1,13 +1,6 @@
 (function () {
   const TYPES = window.CATALOG.types;
-  const PALETTE_GROUPS = [
-    { id: 'edge', label: 'Tráfico y borde' },
-    { id: 'compute', label: 'Compute' },
-    { id: 'data', label: 'Datos' },
-    { id: 'ai', label: 'IA' },
-    { id: 'external', label: 'Externos' }
-  ];
-  const collapsedGroups = new Set(PALETTE_GROUPS.slice(1).map(g => g.id));
+  const GROUPS = window.CATALOG.groups;
   const QE = window.QUEUE_ENGINE;
   const CORE = window.SIM_STATE_CORE;
   const UX = window.UX;
@@ -16,6 +9,7 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const esc = v => String(v).replace(/[&<>"']/g, c => ESC[c]);
+  const fitText = (value, max) => String(value).length > max ? String(value).slice(0, max - 1) + '\u2026' : String(value);
   const cloneJson = value => JSON.parse(JSON.stringify(value));
 
   function inputRangeHint(inp) {
@@ -27,7 +21,7 @@
   }
 
   function setInputHint(inp, message) {
-    const hintId = inp.getAttribute('aria-describedby');
+    const hintId = (inp.getAttribute('aria-describedby') || '').split(/\s+/)[0];
     const hint = hintId ? document.getElementById(hintId) : null;
     if (hint) {
       hint.textContent = message;
@@ -55,9 +49,7 @@
     runId: nextRunId(), scenarioRevision: null, scenarioHash: null, dirty: false, saving: false, saveError: null
   };
   let seq = 1;
-  let guideStep = 0;
-  let guideFocus = false;
-  let guideBaseline = null;
+  let viewMode = 'detail';
   const uid = () => 'n' + seq++;
 
   function typeOf(n) { return TYPES[n.type]; }
@@ -149,40 +141,19 @@
     const wrap = $('#palette-list');
     wrap.innerHTML = '';
     let shown = 0;
-    const total = Object.keys(TYPES).length;
-    PALETTE_GROUPS.forEach((g, index) => {
-      const all = Object.keys(TYPES).filter(k => TYPES[k].group === g.id);
-      const items = all.filter(k => TYPES[k].name.toLowerCase().includes(q));
+    GROUPS.forEach(g => {
+      const items = Object.keys(TYPES).filter(k => TYPES[k].group === g.id && TYPES[k].name.toLowerCase().includes(q));
       if (!items.length) return;
       shown += items.length;
-      const present = all.filter(k => state.nodes.some(n => n.type === k)).length;
-      const selectedNode = state.sel && nodeById(state.sel);
-      if (selectedNode && selectedNode.type && TYPES[selectedNode.type].group === g.id) collapsedGroups.delete(g.id);
-      const collapsed = !q && collapsedGroups.has(g.id);
       const sec = document.createElement('div');
       sec.className = 'pal-group';
-      const title = document.createElement('button');
-      title.className = 'pal-title';
-      title.type = 'button';
-      title.setAttribute('aria-expanded', String(!collapsed));
-      title.innerHTML = '<span class="pal-number">' + String(index + 1).padStart(2, '0') + '</span><span>' + g.label + '</span><span class="pal-count">' + present + '/' + all.length + '</span><span class="pal-chevron">' + (collapsed ? '▸' : '▾') + '</span>';
-      title.addEventListener('click', () => {
-        if (collapsedGroups.has(g.id)) collapsedGroups.delete(g.id);
-        else collapsedGroups.add(g.id);
-        renderPalette();
-      });
-      sec.appendChild(title);
-      const progress = document.createElement('div');
-      progress.className = 'pal-progress';
-      progress.innerHTML = '<i style="width:' + (all.length ? present / all.length * 100 : 0) + '%"></i>';
-      sec.appendChild(progress);
+      sec.innerHTML = '<div class="pal-title">' + g.label + '</div>';
       const grid = document.createElement('div');
       grid.className = 'pal-grid';
-      grid.hidden = collapsed;
       items.forEach(k => {
         const def = TYPES[k];
         const el = document.createElement('button');
-        el.className = 'pal-item' + (state.sel && nodeById(state.sel) && nodeById(state.sel).type === k ? ' sel' : '');
+        el.className = 'pal-item';
         el.title = def.note || def.name;
         el.innerHTML = '<span class="pal-ico" style="color:' + groupColor(k) + '">' + svg(k) + '</span><span>' + def.name + '</span>';
         el.addEventListener('pointerdown', ev => {
@@ -202,9 +173,6 @@
       wrap.appendChild(sec);
     });
     if (!shown) wrap.innerHTML = '<div class="pal-empty">No components match.</div>';
-    const used = Object.keys(TYPES).filter(k => state.nodes.some(n => n.type === k)).length;
-    $('#palette-total').textContent = shown === total ? total + ' elementos' : shown + ' / ' + total + ' elementos';
-    $('#palette-progress').textContent = 'PROGRESO ' + used + ' / ' + total;
   }
 
   function svg(type) {
@@ -223,89 +191,13 @@
     renderInspector();
     renderCost();
     renderAlerts();
-    renderGuide();
   }
 
   function renderName() {
-    const el = $('#scenario-name');
-    if (!el) return;
-    const tagline = 'model of real Cloudflare behaviour \u2014 not a load test';
-    const text = state.name && state.name !== 'Untitled scenario' ? state.name : tagline;
-    if (el.textContent !== text) el.textContent = text;
-    const title = $('#lesson-title');
-    if (title && title.textContent !== state.name) title.textContent = state.name;
+    const text = state.name && state.name !== 'Untitled scenario' ? state.name : 'model of real Cloudflare behaviour \u2014 not a load test';
+    const title = $('#simulator-title');
+    if (title && title.textContent !== text) title.textContent = text;
     if (document.title.indexOf(text) !== 0) document.title = text + ' \u2014 Cloudflare architecture simulator';
-  }
-
-  function guideView() {
-    return {
-      nodes: state.nodes.map(n => ({ type: n.type, p: eff(n).p, r: state.res[n.id] || {} })),
-      sourceRate: sourceRate(),
-      pathLat: state.pathLat,
-      time: state.time,
-      requests: state.requests,
-      spent: state.spent,
-      modelSpent: state.modelSpent,
-      modelSet: modelBucket().set
-    };
-  }
-
-  function captureGuideBaseline() {
-    guideBaseline = { time: state.time, requests: state.requests, spent: state.spent, modelSpent: state.modelSpent };
-  }
-
-  function renderGuide() {
-    const view = guideView();
-    const content = UX.guideContent(guideStep, view);
-    if (!guideBaseline) captureGuideBaseline();
-    $('#guide-step').textContent = 'PASO ' + content.step + ' / ' + content.total;
-    $('#guide-status').textContent = content.status;
-    $('#guide-status').className = 'status-chip ' + (content.problem ? 'problem' : 'ok');
-    $('#guide-title').textContent = content.title;
-    $('#guide-case').textContent = content.caseText;
-    $('#guide-tip').textContent = content.tip;
-    const changes = UX.guideChanges(guideBaseline, view);
-    $('#guide-changes').innerHTML = changes.reset
-      ? '<div class="change-row"><span>Runtime restablecido</span><b>0s · 0 req</b></div>'
-      : '<div class="change-row"><span>Tiempo simulado</span><b>+' + Math.round(changes.seconds) + 's</b></div>' +
-        '<div class="change-row"><span>Peticiones</span><b>+' + Math.round(changes.requests).toLocaleString() + '</b></div>' +
-        '<div class="change-row"><span>Cloudflare</span><b>+$' + changes.cloudflare.toFixed(2) + '</b></div>' +
-        '<div class="change-row"><span>Modelo externo</span><b>+$' + changes.model.toFixed(2) + '</b></div>';
-    $('#guide-checklist').innerHTML = content.checklist.map(item =>
-      '<li data-checked="' + item.checked + '">' + item.label + '</li>'
-    ).join('');
-    $('#guide-prev').disabled = guideStep === 0;
-    $('#guide-next').disabled = guideStep === content.total - 1;
-    $('#guide-next').textContent = guideStep === content.total - 1
-      ? '« Repasar: ' + UX.guideContent(guideStep - 1, view).label
-      : '« Siguiente: ' + UX.guideContent(guideStep + 1, view).label;
-    $('#timeline-current').textContent = 'Paso ' + content.step + ' de ' + content.total;
-    let activeStep = null;
-    $$('[data-guide-step]').forEach(button => {
-      const index = Number(button.dataset.guideStep);
-      button.classList.toggle('on', index === guideStep);
-      button.classList.toggle('done', index < guideStep);
-      if (index === guideStep) {
-        button.setAttribute('aria-current', 'step');
-        activeStep = button;
-      } else button.removeAttribute('aria-current');
-    });
-    if (mobile.matches && activeStep) {
-      activeStep.scrollIntoView({ block: 'nearest' });
-      const stage = $('#stage');
-      if (Number(activeStep.dataset.guideStep) >= 4) stage.scrollTop = stage.scrollHeight;
-    }
-    $('#stage').classList.toggle('phase-focus', guideFocus);
-  }
-
-  function setGuideStep(index, emphasize) {
-    const next = Math.max(0, Math.min(6, Number(index) || 0));
-    if (next !== guideStep || !guideBaseline) captureGuideBaseline();
-    guideStep = next;
-    guideFocus = !!emphasize;
-    setNav(guideFocus ? 'lifecycle' : 'simulator');
-    renderNodes();
-    renderGuide();
   }
 
   function samplePath(path, len) {
@@ -339,34 +231,36 @@
       if (!a || !b) return;
       const x1 = a.x + 92, y1 = a.y + 28, x2 = b.x, y2 = b.y + 28;
       const d = 'M' + x1 + ',' + y1 + ' C' + (x1 + 46) + ',' + y1 + ' ' + (x2 - 46) + ',' + y2 + ' ' + x2 + ',' + y2;
-      const path = document.createElementNS(NS, 'path');
       const selected = edgeSelected(e);
-      const phase = UX.phaseForType(b.type);
-      path.setAttribute('d', d);
-      path.setAttribute('class', 'edge' + (selected ? ' sel' : '') + (guideFocus && phase === guideStep ? ' phase-active' : ''));
-      path.dataset.phase = String(phase);
-      path.setAttribute('data-from', e.from);
-      path.setAttribute('data-to', e.to);
-      path.setAttribute('tabindex', '0');
-      path.setAttribute('role', 'button');
-      path.setAttribute('aria-label', 'Connection from ' + nname(a) + ' to ' + nname(b) + ', ' + edgeWeight(e) + ' percent. Press Enter to select, Delete to remove.');
-      path.addEventListener('pointerdown', ev => {
+      const screenScale = 1 / Math.max(state.zoom, 0.01);
+      const choose = ev => {
         ev.preventDefault();
         ev.stopPropagation();
         selectEdge(e, true);
-      });
-      path.addEventListener('keydown', ev => {
-        if (ev.key !== 'Enter' && ev.key !== ' ') return;
-        ev.preventDefault();
-        selectEdge(e, true);
-      });
+      };
+      const inset = Math.min(14, Math.abs(x2 - x1) / 4);
+      const direction = Math.sign(x2 - x1) || 1;
+      const hx1 = x1 + direction * inset, hx2 = x2 - direction * inset;
+      const bend = Math.min(46, Math.abs(hx2 - hx1) / 2);
+      const hit = document.createElementNS(NS, 'path');
+      hit.setAttribute('d', 'M' + hx1 + ',' + y1 + ' C' + (hx1 + direction * bend) + ',' + y1 + ' ' + (hx2 - direction * bend) + ',' + y2 + ' ' + hx2 + ',' + y2);
+      hit.setAttribute('class', 'edge-hit');
+      hit.setAttribute('aria-hidden', 'true');
+      hit.addEventListener('pointerdown', choose);
+      g.appendChild(hit);
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('class', 'edge' + (selected ? ' sel' : ''));
+      path.setAttribute('data-from', e.from);
+      path.setAttribute('data-to', e.to);
+      path.addEventListener('pointerdown', choose);
       g.appendChild(path);
       const len = path.getTotalLength();
       const pool = Math.min(64, Math.max(8, Math.ceil(len / 4) + 2));
       const dots = [];
       for (let i = 0; i < pool; i++) {
         const c = document.createElementNS(NS, 'circle');
-        c.setAttribute('r', 2.2);
+        c.setAttribute('r', 2.6 * screenScale);
         c.setAttribute('class', 'bead');
         c.style.opacity = 0;
         g.appendChild(c);
@@ -374,13 +268,43 @@
       }
       const label = document.createElementNS(NS, 'text');
       const mid = path.getPointAtLength(len / 2);
+      const labelHit = document.createElementNS(NS, 'rect');
+      labelHit.setAttribute('x', mid.x - 22 * screenScale);
+      labelHit.setAttribute('y', mid.y - 20 * screenScale);
+      labelHit.setAttribute('width', 44 * screenScale);
+      labelHit.setAttribute('height', 28 * screenScale);
+      labelHit.setAttribute('rx', 8 * screenScale);
+      labelHit.setAttribute('class', 'edge-label-hit');
+      labelHit.setAttribute('tabindex', '0');
+      labelHit.setAttribute('role', 'button');
+      labelHit.setAttribute('aria-label', 'Connection from ' + nname(a) + ' to ' + nname(b) + ', ' + edgeWeight(e) + ' percent. Press Enter to select, Delete to remove.');
+      const labelTip = document.createElementNS(NS, 'title');
+      labelTip.textContent = 'Click to edit traffic share';
+      labelHit.appendChild(labelTip);
+      labelHit.addEventListener('pointerdown', choose);
+      labelHit.addEventListener('focus', () => {
+        labelHit.classList.add('focus');
+        path.classList.add('focus');
+      });
+      labelHit.addEventListener('blur', () => {
+        labelHit.classList.remove('focus');
+        path.classList.remove('focus');
+      });
+      labelHit.addEventListener('keydown', ev => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        ev.preventDefault();
+        selectEdge(e, true);
+      });
+      g.appendChild(labelHit);
       label.setAttribute('x', mid.x);
-      label.setAttribute('y', mid.y - 8);
+      label.setAttribute('y', mid.y - 8 * screenScale);
       label.setAttribute('class', 'edge-label' + (selected ? ' sel' : ''));
-      label.dataset.phase = String(phase);
+      label.style.fontSize = 11 * screenScale + 'px';
+      label.style.strokeWidth = 5 * screenScale + 'px';
       label.textContent = edgeWeight(e) + '%';
+      label.addEventListener('pointerdown', choose);
       g.appendChild(label);
-      state.edgeEls.push({ path, dots, label, len, pts: samplePath(path, len), from: e.from, to: e.to, weight: edgeWeight(e), phase });
+      state.edgeEls.push({ path, hit, dots, label, labelHit, len, pts: samplePath(path, len), from: e.from, to: e.to, weight: edgeWeight(e) });
     });
   }
 
@@ -391,7 +315,7 @@
       const flow = (fr.out || 0) * (e.weight / 100);
       const r = state.res[e.to] || {};
       const hot = flow > 0 && ((r.util || 0) >= 0.9 || (r.err || 0) > 0);
-      const cls = 'edge' + (edgeSelected(e) ? ' sel' : '') + (hot ? ' hot' : '') + (flow <= 0 ? ' idle' : '') + (guideFocus && e.phase === guideStep ? ' phase-active' : '');
+      const cls = 'edge' + (edgeSelected(e) ? ' sel' : '') + (hot ? ' hot' : '') + (flow <= 0 ? ' idle' : '');
       if (e.path.getAttribute('class') !== cls) e.path.setAttribute('class', cls);
       if (!state.running || flow <= 0 || e.len <= 0) {
         e.dots.forEach(d => { if (d.el.style.opacity !== '0') d.el.style.opacity = 0; });
@@ -410,7 +334,7 @@
         const j = hot ? (Math.random() - 0.5) * 2.4 : 0;
         d.el.setAttribute('cx', pt.x + j);
         d.el.setAttribute('cy', pt.y + j);
-        d.el.setAttribute('r', hot ? 2.6 : 2.2);
+        d.el.setAttribute('r', (hot ? 3 : 2.6) / Math.max(state.zoom, 0.01));
         d.el.setAttribute('class', 'bead' + (hot ? ' hot' : ''));
         d.el.style.opacity = 0.95;
       }
@@ -433,12 +357,10 @@
       const barCls = (r.err || 0) > 0 ? 'over' : util >= 1 ? 'over' : util > 0.9 ? 'hot' : util > 0.7 ? 'warm' : '';
       const bcls = (r.err || 0) > 0 ? 'bad' : util >= 1 ? 'bad' : util > 0.7 ? 'warn' : '';
       const el = document.createElementNS(NS, 'g');
-      const phase = UX.phaseForType(n.type);
-      const nodeClass = 'node' + (state.sel === n.id ? ' sel' : '') + (slashed ? ' hit' : '') + (bad ? ' sat' : '') + (guideFocus && phase === guideStep ? ' phase-active' : '');
+      const nodeClass = 'node' + (state.sel === n.id ? ' sel' : '') + (slashed ? ' hit' : '') + (bad ? ' sat' : '');
       el.setAttribute('class', nodeClass);
       el.dataset.id = n.id;
       el.dataset.group = def.group;
-      el.dataset.phase = String(phase);
       el.tabIndex = 0;
       el.setAttribute('role', 'button');
       el.setAttribute('aria-label', nname(n) + '. ' + badge(n, r) + '. Press Enter to select, Delete to remove.');
@@ -446,30 +368,35 @@
       const rawIcon = (window.ICONS && window.ICONS[def.icon]) || '';
       const closeIcon = rawIcon.lastIndexOf('</svg>');
       const iconInner = rawIcon ? rawIcon.slice(rawIcon.indexOf('>') + 1, closeIcon >= 0 ? closeIcon : rawIcon.length) : '';
-      const role = { edge: 'borde', compute: 'cómputo', data: 'datos', ai: 'IA', external: 'externo' }[def.group] || '';
-      const SHORT_NAME = { durable_objects: 'DO', external_model: 'Modelo', external: 'API', ai_gateway: 'Gateway', workers_ai: 'IA', traffic: 'Tráfico' };
-      const faceName = n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
+      const role = { edge: 'edge', compute: 'comp', data: 'data', ai: 'AI', external: 'ext' }[def.group] || '';
+      const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic', vectorize: 'Vector' };
+      const trafficName = /storefront/i.test(n.alias || '') ? 'Shop' : /catalog|sync/i.test(n.alias || '') ? 'Sync' : 'Traffic';
+      const faceName = n.type === 'traffic' ? trafficName : n.alias && n.alias.length <= 7 ? n.alias : (SHORT_NAME[n.type] || def.name);
       el.innerHTML =
         '<rect class="node-hit" x="-6" y="-6" width="108" height="126"/>' +
-        '<g class="nbox ' + cls + '" style="--c:' + groupColor(n.type) + '">' +
-          '<g class="token-visual">' +
-            '<polygon class="token-face token-top" points="48,4 92,28 48,52 4,28"/>' +
-            '<polygon class="token-face token-front" points="4,28 48,52 48,100 4,76"/>' +
-            '<polygon class="token-face token-side" points="48,52 92,28 92,76 48,100"/>' +
-            '<svg class="nicon" x="38" y="18" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + iconInner + '</svg>' +
-            (def.source ? '<text class="nrate" x="78" y="17">' + Math.round(r.lambda) + '/s</text>' : '') +
-            '<text class="nlabel" x="26" y="62">' + esc(faceName) + '</text>' +
-            '<text class="nrole" x="26" y="74">' + esc(role) + '</text>' +
-            '<rect class="nbar" x="22" y="92" width="52" height="3" rx="1.5"/>' +
-            '<rect class="nbar-fill ' + barCls + '" x="22" y="92" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="3" rx="1.5"/>' +
-            '<text class="nbadge ' + bcls + '" x="48" y="108">' + badge(n, r) + '</text>' +
+          '<g class="nbox ' + cls + '" style="--c:' + groupColor(n.type) + '">' +
+            '<g class="token-visual">' +
+              '<polygon class="token-face token-top" points="48,4 92,28 48,52 4,28"/>' +
+              '<polygon class="token-face token-front" points="4,28 48,52 48,100 4,76"/>' +
+              '<polygon class="token-face token-side" points="48,52 92,28 92,76 48,100"/>' +
+              '<svg class="nicon" x="38" y="18" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + iconInner + '</svg>' +
+              '<text class="nlabel" x="34" y="62">' + esc(fitText(faceName, 7)) + '</text>' +
+              '<text class="nrole" x="70" y="76">' + esc(fitText(role, 4)) + '</text>' +
+              '<rect class="nbar" x="22" y="85" width="52" height="2" rx="1"/>' +
+              '<rect class="nbar-fill ' + barCls + '" x="22" y="85" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="2" rx="1"/>' +
+              (def.source
+                ? '<text class="nrate" x="77" y="62">' + esc(fitText(Math.round(r.lambda) + '/s', 4)) + '</text>'
+                : '<text class="nbadge ' + bcls + '" x="77" y="62">' + esc(fitText(badge(n, r, true), 4)) + '</text>') +
+            '</g>' +
           '</g>' +
-        '</g>' +
-        '<circle class="port" cx="92" cy="28" r="6" data-port="1"/>';
+        '<circle class="port" cx="92" cy="28" r="6" data-port="1"/>' +
+        '<rect class="node-focus-ring" x="-8" y="-8" width="112" height="124" rx="12"/>';
       layer.appendChild(el);
     });
     $$('.node').forEach(el => {
       el.addEventListener('pointerdown', onNodeDown);
+      el.addEventListener('focus', () => el.classList.add('focus'));
+      el.addEventListener('blur', () => el.classList.remove('focus'));
       el.addEventListener('keydown', ev => {
         if (ev.key !== 'Enter' && ev.key !== ' ') return;
         ev.preventDefault();
@@ -479,21 +406,29 @@
     $$('.port').forEach(p => { p.addEventListener('pointerdown', onPortDown); });
     if (focusId) {
       const next = Array.from(layer.children).find(el => el.dataset.id === focusId);
-      if (next) next.focus({ preventScroll: true });
+      if (next) {
+        next.focus({ preventScroll: true });
+        syncSvgFocus();
+      }
     }
   }
 
-  function badge(n, r) {
-    if (typeOf(n).source) return Math.round(r.lambda || 0) + '/s in';
+  function syncSvgFocus() {
+    $$('.node').forEach(el => el.classList.toggle('focus', document.activeElement === el));
+    $$('.edge-label-hit').forEach(el => el.classList.toggle('focus', document.activeElement === el));
+  }
+
+  function badge(n, r, compact) {
+    if (typeOf(n).source) return compact ? Math.round(r.lambda || 0) + '/s' : Math.round(r.lambda || 0) + '/s in';
     if (!r || !r.lambda) return 'idle';
     const pct = Math.round((r.util || 0) * 100);
-    if (n.type === 'queues' && (r.drops || 0) > 0) return 'EXPIRY ' + (r.drops || 0).toFixed(1) + '/s';
-    if (n.type === 'queues' && (r.backlog || 0) > 0) return 'BACKLOG ' + Math.round(r.backlog).toLocaleString();
-    if (n.type === 'durable_objects' && r.overloaded) return 'OVERLOADED ' + pct + '%';
+    if (n.type === 'queues' && (r.drops || 0) > 0) return compact ? 'DROP ' + (r.drops || 0).toFixed(1) + '/s' : 'EXPIRY ' + (r.drops || 0).toFixed(1) + '/s';
+    if (n.type === 'queues' && (r.backlog || 0) > 0) return compact ? 'Q ' + Math.round(r.backlog).toLocaleString() : 'BACKLOG ' + Math.round(r.backlog).toLocaleString();
+    if (n.type === 'durable_objects' && r.overloaded) return compact ? 'OVER ' + pct + '%' : 'OVERLOADED ' + pct + '%';
     if ((r.err || 0) > 0) return 'ERR ' + Math.round(r.err * 100) + '%';
-    if (r.util >= 1) return 'SATURATED ' + pct + '%';
-    if (r.util > 0.9) return 'LOAD ' + pct + '%';
-    return 'LOAD ' + pct + '% \u00b7 ' + r.lambda.toFixed(1) + '/s';
+    if (r.util >= 1) return compact ? 'SAT ' + pct + '%' : 'SATURATED ' + pct + '%';
+    if (r.util > 0.9) return compact ? pct + '%' : 'LOAD ' + pct + '%';
+    return compact ? pct + '%' : 'LOAD ' + pct + '% \u00b7 ' + r.lambda.toFixed(1) + '/s';
   }
 
   function nname(n) { return n.alias || typeOf(n).name; }
@@ -565,32 +500,53 @@
       const from = nodeById(edge.from), to = nodeById(edge.to);
       box.innerHTML = '<div class="ins-head"><span class="dot" style="background:#7c5cff"></span><b>' + esc(nname(from)) + ' &rarr; ' + esc(nname(to)) + '</b></div>' +
         '<div class="field-group-title">Connection</div>' +
-        '<label class="field"><span>Share %</span><input id="edge-weight" type="text" inputmode="decimal" data-f="weight" min="0" max="100" step="0.1" value="' + edgeWeight(edge) + '" aria-describedby="edge-weight-hint"><span id="edge-weight-hint" class="field-hint" role="status" hidden></span></label>' +
+        '<div class="field"><label class="field-label" for="edge-weight">Share %</label><input id="edge-weight" type="text" inputmode="decimal" data-f="weight" min="0" max="100" step="0.1" value="' + edgeWeight(edge) + '" aria-describedby="edge-weight-hint edge-share-hint"><span id="edge-weight-hint" class="field-hint" role="status" hidden></span><div id="edge-share-hint" class="edge-share-hint">Click an edge percentage chip to edit its share.</div></div>' +
         '<div class="ins-stats" id="ins-stats"></div>' +
         '<button class="del" id="deledge">Delete connection</button>';
       renderInspectorStats();
       const inp = $$('input[data-f=weight]', box)[0];
       if (inp) {
-        inp.addEventListener('input', () => {
+        let hintTimer = null;
+        const showHint = (message, autoClear) => {
+          clearTimeout(hintTimer);
+          setInputHint(inp, message);
+          if (autoClear) hintTimer = setTimeout(() => setInputHint(inp, ''), 1600);
+        };
+        const commit = () => {
           const raw = UX.parseDecimalInput(inp.value, 0, 100);
           if (raw == null) {
-            setInputHint(inp, inputRangeHint(inp));
+            showHint(inputRangeHint(inp), true);
+            inp.value = String(edgeWeight(edge));
             return;
           }
+          const unchanged = raw === edgeWeight(edge) && inp.value === String(edgeWeight(edge));
+          if (unchanged && inp.getAttribute('aria-invalid') === 'true') return;
+          clearTimeout(hintTimer);
           setInputHint(inp, '');
+          if (unchanged) return;
           edge.weight = raw;
+          inp.value = String(raw);
           compute(); renderNodes(); renderCost(); buildEdges(); renderInspectorStats();
           pushScenario();
+        };
+        inp.addEventListener('input', () => {
+          clearTimeout(hintTimer);
+          const raw = UX.parseDecimalInput(inp.value, 0, 100);
+          setInputHint(inp, raw == null ? inputRangeHint(inp) : '');
         });
-        inp.addEventListener('change', () => {
-          if (inp.getAttribute('aria-invalid') !== 'true') inp.value = edgeWeight(edge);
+        inp.addEventListener('change', commit);
+        inp.addEventListener('blur', commit);
+        inp.addEventListener('keydown', ev => {
+          if (ev.key !== 'Enter') return;
+          ev.preventDefault();
+          commit();
         });
       }
       $('#deledge').addEventListener('click', () => deleteSelected());
       return;
     }
     if (!state.sel) {
-      box.innerHTML = '<div class="empty">Select a node or connection to edit it.<br><br>Keyboard: Tab to a node or connection, press Enter or Space to select it, and press Delete to remove it. Use Connect to in the inspector to add an edge without dragging.</div>';
+      box.innerHTML = '<div class="empty">Select a node or click an edge percentage chip to edit it.<br><br>Keyboard: Tab to a node or edge chip, press Enter or Space to select it, and press Delete to remove it. Use Connect to in the inspector to add an edge without dragging.</div>';
       return;
     }
     const n = nodeById(state.sel);
@@ -650,16 +606,18 @@
     fields.forEach(f => {
       const L = labels[f] || f;
       const provenance = UX.fieldProvenance(def, f);
-      const head = '<div class="field-head"><span>' + L + '</span><span class="prov-badge ' + provenance.kind + '">' + provenance.label + '</span></div>';
+      const fieldId = 'field-' + f;
+      const hintId = 'field-hint-' + f;
+      const provenanceId = 'field-provenance-' + f;
+      const head = '<div class="field-head"><label class="field-label" for="' + fieldId + '">' + L + '</label><span id="' + provenanceId + '" class="prov-badge ' + provenance.kind + '">' + provenance.label + '</span></div>';
       if (ENUMS[f]) {
-        html += '<label class="field">' + head + '<select data-f="' + f + '">' +
+        html += '<div class="field">' + head + '<select id="' + fieldId + '" data-f="' + f + '" aria-describedby="' + provenanceId + '">' +
           ENUMS[f].map(v => '<option value="' + v + '"' + (n.p[f] === v ? ' selected' : '') + '>' + v + '</option>').join('') +
-          '</select></label>';
+          '</select></div>';
         return;
       }
       const R = RANGES[f] || [0, 1e6, 1];
-      const hintId = 'field-hint-' + f;
-      html += '<label class="field">' + head + '<input type="text" inputmode="decimal" data-f="' + f + '" min="' + R[0] + '" max="' + R[1] + '" step="' + R[2] + '" value="' + (n.p[f] == null ? '' : n.p[f]) + '" aria-describedby="' + hintId + '"><span id="' + hintId + '" class="field-hint" role="status" hidden></span></label>';
+      html += '<div class="field">' + head + '<input id="' + fieldId + '" type="text" inputmode="decimal" data-f="' + f + '" min="' + R[0] + '" max="' + R[1] + '" step="' + R[2] + '" value="' + (n.p[f] == null ? '' : n.p[f]) + '" aria-describedby="' + hintId + ' ' + provenanceId + '"><span id="' + hintId + '" class="field-hint" role="status" hidden></span></div>';
     });
     html += '<div class="ins-stats" id="ins-stats">' + statsHtml(r, n) + '</div>';
     if (def.note) html += '<p class="note">' + def.note + '</p>';
@@ -973,9 +931,7 @@
   function select(id, revealInspector) {
     state.sel = id;
     state.selEdge = null;
-    const node = nodeById(id);
-    setGuideStep(node ? UX.phaseForType(node.type) : guideStep, false);
-    renderPalette();
+    renderNodes();
     renderInspector();
     setTab('components');
     if (revealInspector && mobile.matches) openMobileSheet('right', true);
@@ -984,22 +940,23 @@
   function selectEdge(edge, revealInspector) {
     state.sel = null;
     state.selEdge = { from: edge.from, to: edge.to };
-    const target = nodeById(edge.to);
-    setGuideStep(target ? UX.phaseForType(target.type) : guideStep, false);
-    renderPalette();
+    renderNodes();
     buildEdges();
     renderInspector();
     setTab('components');
     if (revealInspector && mobile.matches) openMobileSheet('right', true);
     const current = state.edgeEls.find(e => e.from === edge.from && e.to === edge.to);
-    if (current) current.path.focus({ preventScroll: true });
+    if (current) {
+      current.labelHit.focus({ preventScroll: true });
+      syncSvgFocus();
+    }
   }
 
   function deleteSelected() {
     if (state.selEdge) {
       state.edges = state.edges.filter(e => !edgeSelected(e));
       state.selEdge = null;
-      compute(); render(); renderPalette();
+      compute(); render();
       pushScenario();
       requestAnimationFrame(() => $('#canvas').focus({ preventScroll: true }));
       return;
@@ -1010,7 +967,7 @@
     state.nodes = state.nodes.filter(n => n.id !== state.sel);
     state.edges = state.edges.filter(e => e.from !== state.sel && e.to !== state.sel);
     state.sel = null;
-    compute(); render(); renderPalette();
+    compute(); render();
     pushScenario();
     requestAnimationFrame(() => {
       if (mobile.matches && openSheet === 'right') {
@@ -1022,18 +979,29 @@
     });
   }
 
-  function fit() {
+  function frame(zoom) {
     if (!state.nodes.length) return;
     const minX = Math.min(...state.nodes.map(n => n.x)) - 20;
     const maxX = Math.max(...state.nodes.map(n => n.x + 98)) + 20;
     const minY = Math.min(...state.nodes.map(n => n.y)) - 20;
     const maxY = Math.max(...state.nodes.map(n => n.y + 120)) + 20;
     const w = $('#canvas').clientWidth, h = $('#canvas').clientHeight;
-    const z = Math.max(0.35, Math.min(1, Math.min(w / (maxX - minX), h / (maxY - minY))));
+    const fitZoom = Math.max(0.35, Math.min(1, Math.min(w / (maxX - minX), h / (maxY - minY))));
+    const z = zoom == null ? fitZoom : zoom;
     state.zoom = z;
     state.px = (w - (maxX - minX) * z) / 2 - minX * z;
     state.py = (h - (maxY - minY) * z) / 2 - minY * z;
     render();
+  }
+
+  function fit() {
+    viewMode = 'fit';
+    frame();
+  }
+
+  function detail() {
+    viewMode = 'detail';
+    frame(0.7);
   }
 
   function loadTemplate() {
@@ -1068,7 +1036,7 @@
     state.selEdge = null;
     compute();
     render();
-    fit();
+    detail();
   }
 
   function chaos(key) {
@@ -1131,7 +1099,7 @@
       acc += dtReal;
       if (acc >= 0.22) {
         acc = 0;
-        renderCost(); renderNodes(); renderAlerts(); renderInspectorStats(); renderGuide();
+        renderCost(); renderNodes(); renderAlerts(); renderInspectorStats();
       }
     }
     animateEdges(ts);
@@ -1143,7 +1111,7 @@
 
   $('#search').addEventListener('input', renderPalette);
   function syncRunControl() {
-    $('#start').textContent = state.running ? 'Pausa' : 'Iniciar';
+    $('#start').textContent = state.running ? 'Pause simulation' : 'Start simulation';
     $('#start').setAttribute('aria-label', state.running ? 'Pause simulation' : 'Start simulation');
     $('#start').classList.toggle('on', state.running);
   }
@@ -1156,7 +1124,7 @@
 
   function clearRuntime() {
     state.time = 0; state.spent = 0; state.requests = 0; state.modelSpent = 0; state.chaos = {};
-    state.backlog = {}; state.drops = {}; lastReal = 0; acc = 0; guideBaseline = null;
+    state.backlog = {}; state.drops = {}; lastReal = 0; acc = 0;
   }
 
   function resetSim() {
@@ -1175,13 +1143,11 @@
   function runSimulation(seconds) {
     setRunning(false);
     advanceSimulation(seconds);
-    renderCost(); renderNodes(); renderAlerts(); renderInspectorStats(); renderGuide();
+    renderCost(); renderNodes(); renderAlerts(); renderInspectorStats();
   }
 
   $('#start').addEventListener('click', () => setRunning(!state.running));
   $('#reset').addEventListener('click', resetSim);
-  $('#repeat').addEventListener('click', resetSim);
-  $('#reset-top').addEventListener('click', resetSim);
   function speedEq(v) {
     if (v < 60) return '1s = ' + v + 's';
     if (v < 3600) return '1s = ' + (Math.round(v / 6) / 10) + 'm';
@@ -1203,59 +1169,10 @@
   $('#speed-eq').innerHTML = '\u00d7 \u00b7 ' + speedEq(state.speed);
   $$('.chaos-btn').forEach(b => b.addEventListener('click', () => chaos(b.dataset.c)));
 
-  function setNav(name) {
-    ['simulator', 'lifecycle', 'costs'].forEach(key => {
-      const button = $('#nav-' + key);
-      button.classList.toggle('on', key === name);
-      button.setAttribute('aria-pressed', String(key === name));
-    });
-  }
-
-  $$('[data-guide-step]').forEach(button => button.addEventListener('click', () => setGuideStep(Number(button.dataset.guideStep), true)));
-  $('#guide-prev').addEventListener('click', () => setGuideStep(guideStep - 1, true));
-  $('#guide-next').addEventListener('click', () => setGuideStep(guideStep + 1, true));
-  $('#nav-simulator').addEventListener('click', () => {
-    guideFocus = false;
-    setNav('simulator');
-    renderNodes();
-    renderGuide();
-  });
-  $('#nav-lifecycle').addEventListener('click', () => setGuideStep(guideStep, true));
-  $('#nav-costs').addEventListener('click', () => {
-    app.classList.remove('no-insp');
-    syncPanels();
-    setTab('cost');
-    setNav('costs');
-    if (mobile.matches) openMobileSheet('right', true);
-  });
-  $('#global-search').addEventListener('click', () => {
-    if (mobile.matches) openMobileSheet('palette', true);
-    else {
-      app.classList.remove('no-pal');
-      syncPanels();
-      $('#search').focus();
-    }
-  });
-  $('#help').addEventListener('click', () => {
-    const popover = $('#help-popover');
-    popover.hidden = !popover.hidden;
-    $('#help').setAttribute('aria-expanded', String(!popover.hidden));
-  });
-  $('#theme-toggle').addEventListener('click', () => {
-    const dark = app.dataset.theme !== 'dark';
-    app.dataset.theme = dark ? 'dark' : 'paper';
-    $('#theme-toggle').setAttribute('aria-pressed', String(dark));
-    $('#theme-toggle').setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-  });
-  document.addEventListener('click', ev => {
-    if (!$('#help-popover').hidden && !ev.target.closest('.top-tools')) {
-      $('#help-popover').hidden = true;
-      $('#help').setAttribute('aria-expanded', 'false');
-    }
-  });
-  $('#zoomin').addEventListener('click', () => { state.zoom = Math.min(1.8, state.zoom * 1.15); render(); });
-  $('#zoomout').addEventListener('click', () => { state.zoom = Math.max(0.35, state.zoom / 1.15); render(); });
+  $('#zoomin').addEventListener('click', () => { viewMode = 'detail'; state.zoom = Math.min(1.8, state.zoom * 1.15); render(); });
+  $('#zoomout').addEventListener('click', () => { viewMode = 'detail'; state.zoom = Math.max(0.7, state.zoom / 1.15); render(); });
   $('#fit').addEventListener('click', fit);
+  $('#detail').addEventListener('click', detail);
   $('#budget').addEventListener('change', () => {
     const inp = $('#budget');
     const budget = UX.parseDecimalInput(inp.value, 1);
@@ -1287,30 +1204,21 @@
     if (ev.target.closest('.node')) return;
     $('#canvas').focus({ preventScroll: true });
     pan = { sx: ev.clientX, sy: ev.clientY, px: state.px, py: state.py };
-    state.sel = null; state.selEdge = null; renderNodes(); renderInspector(); renderPalette();
+    state.sel = null; state.selEdge = null; renderNodes(); renderInspector();
   });
   $('#canvas').addEventListener('wheel', ev => {
     ev.preventDefault();
-    state.zoom = Math.max(0.35, Math.min(1.8, state.zoom * (ev.deltaY < 0 ? 1.08 : 0.93)));
+    viewMode = 'detail';
+    state.zoom = Math.max(0.7, Math.min(1.8, state.zoom * (ev.deltaY < 0 ? 1.08 : 0.93)));
     render();
   }, { passive: false });
 
   let refocusing = false;
   document.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape' && !$('#help-popover').hidden) {
-      $('#help-popover').hidden = true;
-      $('#help').setAttribute('aria-expanded', 'false');
-      $('#help').focus();
-      return;
-    }
+    if (ev.key === 'Tab') requestAnimationFrame(syncSvgFocus);
     if (ev.key === 'Escape' && openSheet) {
       ev.preventDefault();
       closeMobileSheet();
-      return;
-    }
-    if (ev.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) {
-      ev.preventDefault();
-      $('#global-search').click();
       return;
     }
     if (ev.key === 'Tab' && openSheet) {
@@ -1341,12 +1249,15 @@
   });
 
   let rz = null;
-  const refit = () => { clearTimeout(rz); rz = setTimeout(() => fit(), 140); };
-  window.addEventListener('resize', refit);
+  const refit = () => { clearTimeout(rz); rz = setTimeout(() => viewMode === 'fit' ? fit() : detail(), 140); };
+  const onResize = () => { syncPanels(); refit(); };
+  window.addEventListener('resize', onResize);
   if (window.ResizeObserver) new ResizeObserver(refit).observe($('#canvas'));
 
   const app = document.querySelector('.app');
   const mobile = window.matchMedia('(max-width: 700px)');
+  const narrow = window.matchMedia('(max-width: 900px)');
+  let narrowActive = null;
   let openSheet = null;
 
   function setPanelClosed(panel, closed) {
@@ -1357,6 +1268,9 @@
   function syncPanels() {
     const isMobile = mobile.matches;
     app.classList.toggle('mobile', isMobile);
+    const narrowDesktop = !isMobile && narrow.matches;
+    if (narrowDesktop && narrowActive !== true) app.classList.add('no-insp');
+    narrowActive = narrowDesktop;
     if (!isMobile) {
       app.classList.remove('palette-open', 'right-open');
       openSheet = null;
@@ -1365,13 +1279,40 @@
     const inspectorClosed = isMobile ? !app.classList.contains('right-open') : app.classList.contains('no-insp');
     const active = document.activeElement;
     const activePanel = active && (active.closest('.palette') ? 'palette' : active.closest('.right') ? 'right' : null);
-    if ((activePanel === 'palette' && paletteClosed) || (activePanel === 'right' && inspectorClosed)) active.blur();
-    setPanelClosed($('#palette'), paletteClosed);
-    setPanelClosed($('#right-panel'), inspectorClosed);
-    $('#tog-pal').setAttribute('aria-expanded', String(!paletteClosed));
-    $('#tog-insp').setAttribute('aria-expanded', String(!inspectorClosed));
-    $('#tog-pal').classList.toggle('on', !paletteClosed);
-    $('#tog-insp').classList.toggle('on', !inspectorClosed);
+    const launcherFocused = active && ['header-tog-pal', 'header-tog-insp', 'top-tog-pal', 'top-tog-insp'].includes(active.id);
+    if (!launcherFocused && ((activePanel === 'palette' && paletteClosed) || (activePanel === 'right' && inspectorClosed))) active.blur();
+    if (isMobile) {
+      setPanelClosed($('#palette'), paletteClosed);
+      setPanelClosed($('#right-panel'), inspectorClosed);
+    } else {
+      setPanelClosed($('#palette'), false);
+      setPanelClosed($('#right-panel'), false);
+    }
+    [$('#tog-pal'), $('#header-tog-pal'), $('#top-tog-pal')].forEach(button => {
+      button.setAttribute('aria-expanded', String(!paletteClosed));
+      button.classList.toggle('on', !paletteClosed);
+    });
+    [$('#tog-insp'), $('#header-tog-insp'), $('#top-tog-insp')].forEach(button => {
+      button.setAttribute('aria-expanded', String(!inspectorClosed));
+      button.classList.toggle('on', !inspectorClosed);
+    });
+    const paletteIcon = paletteClosed ? 'panel-left-open' : 'panel-left-close';
+    const inspectorIcon = inspectorClosed ? 'panel-right-open' : 'panel-right-close';
+    const panelIcon = name => {
+      const raw = window.ICONS?.[name] || '';
+      const inner = raw ? raw.slice(raw.indexOf('>') + 1, raw.lastIndexOf('</svg>')) : '';
+      return '<svg class="toggle-icon" data-icon="' + name + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+    };
+    [$('#header-tog-pal'), $('#top-tog-pal')].forEach(button => {
+      button.innerHTML = panelIcon(paletteIcon);
+      button.setAttribute('aria-label', paletteClosed ? 'Show component palette' : 'Hide component palette');
+      button.title = paletteClosed ? 'Show component palette' : 'Hide component palette';
+    });
+    [$('#header-tog-insp'), $('#top-tog-insp')].forEach(button => {
+      button.innerHTML = panelIcon(inspectorIcon);
+      button.setAttribute('aria-label', inspectorClosed ? 'Show costs and inspector' : 'Hide costs and inspector');
+      button.title = inspectorClosed ? 'Show costs and inspector' : 'Hide costs and inspector';
+    });
     $('#sheet-scrim').hidden = !(isMobile && openSheet);
     $('#close-palette').hidden = !isMobile;
     $('#close-inspector').hidden = !isMobile;
@@ -1415,14 +1356,23 @@
     app.classList.toggle(cls);
     syncPanels();
     refit();
+    const palette = cls === 'no-pal';
+    const closed = app.classList.contains(cls);
+    $(closed ? (palette ? '#top-tog-pal' : '#top-tog-insp') : (palette ? '#header-tog-pal' : '#header-tog-insp')).focus();
   };
   $('#tog-pal').addEventListener('click', () => togglePanel('no-pal'));
   $('#tog-insp').addEventListener('click', () => togglePanel('no-insp'));
+  $('#header-tog-pal').addEventListener('click', () => togglePanel('no-pal'));
+  $('#header-tog-insp').addEventListener('click', () => togglePanel('no-insp'));
+  $('#top-tog-pal').addEventListener('click', () => togglePanel('no-pal'));
+  $('#top-tog-insp').addEventListener('click', () => togglePanel('no-insp'));
   $('#close-palette').addEventListener('click', closeMobileSheet);
   $('#close-inspector').addEventListener('click', closeMobileSheet);
   $('#sheet-scrim').addEventListener('click', closeMobileSheet);
   if (mobile.addEventListener) mobile.addEventListener('change', syncPanels);
   else mobile.addListener(syncPanels);
+  if (narrow.addEventListener) narrow.addEventListener('change', syncPanels);
+  else narrow.addListener(syncPanels);
   syncPanels();
 
   const tabCost = $('#tab-cost'), tabComponents = $('#tab-components');
@@ -1437,6 +1387,9 @@
     tabComponents.setAttribute('aria-selected', String(!cost));
     tabCost.tabIndex = cost ? 0 : -1;
     tabComponents.tabIndex = cost ? -1 : 0;
+    const paneLabel = cost ? 'Costs' : 'Inspector';
+    $('#tog-insp-label').textContent = paneLabel;
+    $('#tog-insp').title = 'Show or hide the ' + paneLabel.toLowerCase() + ' panel';
     if (moveFocus) (cost ? tabCost : tabComponents).focus();
   }
   tabCost.addEventListener('click', () => setTab('cost'));
@@ -1525,7 +1478,7 @@
       applyModel(model);
       syncRunControl();
       render();
-      if (doFit) fit();
+      if (doFit) detail();
       if (warning) toast(warning);
       return true;
     } catch (err) {
@@ -1634,6 +1587,10 @@
     const el = $('#save-status');
     el.textContent = saveState.message;
     el.dataset.phase = saveState.phase;
+    const indicator = $('#save-indicator');
+    const labels = { saved: 'Saved', unsaved: 'Unsaved', saving: 'Saving', error: 'Error', local: 'Local' };
+    indicator.textContent = labels[saveState.phase] || 'Local';
+    indicator.dataset.phase = saveState.phase;
   }
 
   function setSave(event, retry, scope) {
@@ -1801,6 +1758,13 @@
     copyText(location.href.split('#')[0] + '#s=' + encoded, 'Scenario link copied');
   }
 
+  const shareIcon = name => {
+    const raw = window.ICONS?.[name] || '';
+    const inner = raw ? raw.slice(raw.indexOf('>') + 1, raw.lastIndexOf('</svg>')) : '';
+    return '<svg class="share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+  };
+  $('#copy-link').innerHTML = shareIcon('link');
+  $('#copy-json').innerHTML = shareIcon('file-json');
   $('#copy-json').addEventListener('click', copyJson);
   $('#copy-link').addEventListener('click', copyLink);
   $('#error-retry').addEventListener('click', () => {
@@ -1853,7 +1817,6 @@
   loadTemplate();
   renderPalette();
   syncBillingControls();
-  setGuideStep(state.sel ? UX.phaseForType(nodeById(state.sel).type) : 0, false);
 
   let booted = false;
   const hashMatch = /^#s=(.+)$/.exec(location.hash);
@@ -1893,7 +1856,7 @@
         const before = state.nodes.map(n => n.id).join('|');
         if (applyScenario(msg.scenario, false, storage)) {
           booted = true;
-          if (state.nodes.map(n => n.id).join('|') !== before) fit();
+          if (state.nodes.map(n => n.id).join('|') !== before) detail();
           if (!pendingSave) setSave({ type: state.dirty ? 'unsaved' : 'saved' });
           toast('Scenario updated from the server');
         }
