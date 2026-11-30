@@ -9,6 +9,7 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const esc = v => String(v).replace(/[&<>"']/g, c => ESC[c]);
+  const fitText = (value, max) => String(value).length > max ? String(value).slice(0, max - 1) + '\u2026' : String(value);
   const cloneJson = value => JSON.parse(JSON.stringify(value));
 
   function inputRangeHint(inp) {
@@ -367,26 +368,27 @@
       const rawIcon = (window.ICONS && window.ICONS[def.icon]) || '';
       const closeIcon = rawIcon.lastIndexOf('</svg>');
       const iconInner = rawIcon ? rawIcon.slice(rawIcon.indexOf('>') + 1, closeIcon >= 0 ? closeIcon : rawIcon.length) : '';
-      const role = { edge: 'edge', compute: 'compute', data: 'data', ai: 'AI', external: 'external' }[def.group] || '';
-        const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic' };
-        const trafficName = /storefront/i.test(n.alias || '') ? 'Shop' : /catalog|sync/i.test(n.alias || '') ? 'Sync' : 'Traffic';
-        const faceName = n.type === 'traffic' ? trafficName : n.alias && n.alias.length <= 9 ? n.alias : (SHORT_NAME[n.type] || def.name);
+      const role = { edge: 'edge', compute: 'comp', data: 'data', ai: 'AI', external: 'ext' }[def.group] || '';
+      const SHORT_NAME = { durable_objects: 'DO', external_model: 'Model', external: 'API', ai_gateway: 'Gateway', workers_ai: 'AI', traffic: 'Traffic', vectorize: 'Vector' };
+      const trafficName = /storefront/i.test(n.alias || '') ? 'Shop' : /catalog|sync/i.test(n.alias || '') ? 'Sync' : 'Traffic';
+      const faceName = n.type === 'traffic' ? trafficName : n.alias && n.alias.length <= 7 ? n.alias : (SHORT_NAME[n.type] || def.name);
       el.innerHTML =
         '<rect class="node-hit" x="-6" y="-6" width="108" height="126"/>' +
-        '<g class="nbox ' + cls + '" style="--c:' + groupColor(n.type) + '">' +
-          '<g class="token-visual">' +
-            '<polygon class="token-face token-top" points="48,4 92,28 48,52 4,28"/>' +
-            '<polygon class="token-face token-front" points="4,28 48,52 48,100 4,76"/>' +
-            '<polygon class="token-face token-side" points="48,52 92,28 92,76 48,100"/>' +
-            '<svg class="nicon" x="38" y="18" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + iconInner + '</svg>' +
-            (def.source ? '<text class="nrate" x="78" y="17">' + Math.round(r.lambda) + '/s</text>' : '') +
-            '<text class="nlabel" x="48" y="59">' + esc(faceName) + '</text>' +
-            '<text class="nrole" x="48" y="72">' + esc(role) + '</text>' +
-            '<rect class="nbar" x="22" y="81" width="52" height="3" rx="1.5"/>' +
-            '<rect class="nbar-fill ' + barCls + '" x="22" y="81" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="3" rx="1.5"/>' +
-            '<text class="nbadge ' + bcls + '" x="48" y="95">' + badge(n, r, true) + '</text>' +
+          '<g class="nbox ' + cls + '" style="--c:' + groupColor(n.type) + '">' +
+            '<g class="token-visual">' +
+              '<polygon class="token-face token-top" points="48,4 92,28 48,52 4,28"/>' +
+              '<polygon class="token-face token-front" points="4,28 48,52 48,100 4,76"/>' +
+              '<polygon class="token-face token-side" points="48,52 92,28 92,76 48,100"/>' +
+              '<svg class="nicon" x="38" y="18" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + iconInner + '</svg>' +
+              '<text class="nlabel" x="34" y="62">' + esc(fitText(faceName, 7)) + '</text>' +
+              '<text class="nrole" x="70" y="76">' + esc(fitText(role, 4)) + '</text>' +
+              '<rect class="nbar" x="22" y="85" width="52" height="2" rx="1"/>' +
+              '<rect class="nbar-fill ' + barCls + '" x="22" y="85" width="' + Math.min(52, Math.max(0, pct / 100 * 52)) + '" height="2" rx="1"/>' +
+              (def.source
+                ? '<text class="nrate" x="77" y="62">' + esc(fitText(Math.round(r.lambda) + '/s', 4)) + '</text>'
+                : '<text class="nbadge ' + bcls + '" x="77" y="62">' + esc(fitText(badge(n, r, true), 4)) + '</text>') +
+            '</g>' +
           '</g>' +
-        '</g>' +
         '<circle class="port" cx="92" cy="28" r="6" data-port="1"/>' +
         '<rect class="node-focus-ring" x="-8" y="-8" width="112" height="124" rx="12"/>';
       layer.appendChild(el);
@@ -426,7 +428,7 @@
     if ((r.err || 0) > 0) return 'ERR ' + Math.round(r.err * 100) + '%';
     if (r.util >= 1) return compact ? 'SAT ' + pct + '%' : 'SATURATED ' + pct + '%';
     if (r.util > 0.9) return compact ? pct + '%' : 'LOAD ' + pct + '%';
-    return compact ? pct + '% \u00b7 ' + Math.round(r.lambda) + '/s' : 'LOAD ' + pct + '% \u00b7 ' + r.lambda.toFixed(1) + '/s';
+    return compact ? pct + '%' : 'LOAD ' + pct + '% \u00b7 ' + r.lambda.toFixed(1) + '/s';
   }
 
   function nname(n) { return n.alias || typeOf(n).name; }
@@ -1756,6 +1758,13 @@
     copyText(location.href.split('#')[0] + '#s=' + encoded, 'Scenario link copied');
   }
 
+  const shareIcon = name => {
+    const raw = window.ICONS?.[name] || '';
+    const inner = raw ? raw.slice(raw.indexOf('>') + 1, raw.lastIndexOf('</svg>')) : '';
+    return '<svg class="share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+  };
+  $('#copy-link').innerHTML = shareIcon('link');
+  $('#copy-json').innerHTML = shareIcon('file-json');
   $('#copy-json').addEventListener('click', copyJson);
   $('#copy-link').addEventListener('click', copyLink);
   $('#error-retry').addEventListener('click', () => {

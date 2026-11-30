@@ -577,9 +577,9 @@ test('DOM keeps node typography inside the token at minimum zoom and renders a f
   const markup = window.document.querySelector('#node-layer').children[0].innerHTML;
   assert.equal(window.document.querySelector('#zoomlabel').textContent, '70%');
   assert.match(markup, /class="node-focus-ring"/);
-  assert.match(markup, /class="nlabel" x="48" y="59"/);
-  assert.match(markup, /class="nrole" x="48" y="72"/);
-  assert.match(markup, /class="nbadge[^>]*x="48" y="95"/);
+  assert.match(markup, /class="nlabel" x="34" y="62"/);
+  assert.match(markup, /class="nrole" x="70" y="76"/);
+  assert.match(markup, /class="nrate" x="77" y="62"/);
   assert.doesNotMatch(markup, /class="n(?:label|role|badge|rate)"[^>]*style="font-size:/);
 });
 

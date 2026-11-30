@@ -180,12 +180,15 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(build, /panel-left-open/);
   assert.match(build, /panel-right-close/);
   assert.match(build, /panel-right-open/);
+  assert.match(build, /'link'/);
+  assert.match(build, /'file-json'/);
   assert.match(html, /<div class="stage-bar">\s*<div class="alerts"/);
   const header = html.match(/<header class="top">[\s\S]*?<\/header>/)[0];
   assert.match(header, /id="top-tog-pal"[\s\S]*?class="logo"/);
-  assert.match(header, /id="copy-link"/);
-  assert.match(header, /id="copy-json"/);
-  assert.match(header, /id="top-tog-insp"[\s\S]*?id="save-indicator"[\s\S]*?class="locale-pill"/);
+  assert.match(header, /id="top-tog-insp"[\s\S]*?id="save-indicator"[\s\S]*?class="locale-pill"[\s\S]*?id="copy-link"[\s\S]*?id="copy-json"/);
+  assert.match(header, /id="copy-link"[^>]*aria-label="Copy link"[^>]*title="Copy link"/);
+  assert.match(header, /id="copy-json"[^>]*aria-label="Copy JSON"[^>]*title="Copy JSON"/);
+  assert.doesNotMatch(header, /share-full|share-short/);
   const simulator = html.match(/<section class="simulator-head"[\s\S]*?<\/section>/)[0];
   const controls = html.match(/<div class="canvas-controls"[\s\S]*?<\/div>/)[0];
   assert.doesNotMatch(header, /top-actions|reset-top|id="fit"/);
@@ -204,8 +207,12 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(app, /class', 'edge-hit'/);
   assert.match(app, /class', 'edge-label-hit'/);
   assert.match(app, /const screenScale = 1 \/ Math\.max\(state\.zoom, 0\.01\)/);
-  assert.match(app, /class="nlabel" x="48" y="59"/);
-  assert.match(app, /badge\(n, r, true\)/);
+  assert.match(app, /class="nlabel" x="34" y="62"/);
+  assert.match(app, /class="nrole" x="70" y="76"/);
+  assert.match(app, /fitText\(faceName, 7\)/);
+  assert.match(app, /fitText\(badge\(n, r, true\), 4\)/);
+  assert.match(app, /shareIcon\('link'\)/);
+  assert.match(app, /shareIcon\('file-json'\)/);
   assert.match(app, /storefront[\s\S]*?Shop/);
   assert.match(app, /catalog\|sync[\s\S]*?Sync/);
   assert.doesNotMatch(app, /const compact = state\.zoom < 0\.65/);
@@ -244,6 +251,10 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(styles, /@media\(max-width:900px\)\{[^}]*\.metrics\{[^}]*repeat\(3/);
   assert.match(styles, /@media\(max-width:900px\)\{[\s\S]*?\.chaos\{[^}]*flex-wrap:wrap/);
   assert.match(styles, /\.save-indicator\[data-phase="saved"\]/);
+  assert.match(styles, /\.share-button\{[^}]*width:28px[^}]*height:28px/);
+  assert.match(styles, /\.tab\{[^}]*border-bottom:2px solid transparent[^}]*border-radius:0/);
+  assert.match(styles, /\.tab\.on\{[^}]*border-bottom-color:var\(--green-ink\)[^}]*font-weight:600/);
+  assert.doesNotMatch(styles, /\.tab\.on\{[^}]*box-shadow:(?!none)/);
   assert.doesNotMatch(styles, /lesson-|breadcrumb/);
   assert.match(styles, /\.sheet-head\{display:flex/);
   assert.match(styles, /\.header-toggle\.top-panel-toggle\{display:none\}/);
@@ -261,9 +272,10 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(styles, /\.legend-dot\.request\{background:var\(--bead-request\)/);
   assert.match(styles, /\.legend-dot\.response\{background:var\(--bead-response\)/);
   assert.match(styles, /\.legend-dot\.risk\{background:var\(--bead-risk\)/);
-  assert.match(styles, /\.nlabel\{font:800 11px/);
-  assert.match(styles, /\.nrole\{font:400 9px/);
-  assert.match(styles, /\.nbadge\{font:600 10px/);
+  assert.match(styles, /\.nlabel\{font:800 13px/);
+  assert.match(styles, /\.nrole\{font:400 11px/);
+  assert.match(styles, /\.nbadge\{font:600 12px/);
+  assert.match(styles, /\.nrate\{font:600 10px/);
 });
 
 test('bead palette keeps non-text contrast on paper and the canvas grid', () => {
