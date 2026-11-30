@@ -1261,7 +1261,7 @@
     const inspectorClosed = isMobile ? !app.classList.contains('right-open') : app.classList.contains('no-insp');
     const active = document.activeElement;
     const activePanel = active && (active.closest('.palette') ? 'palette' : active.closest('.right') ? 'right' : null);
-    const launcherFocused = active && (active.id === 'header-tog-pal' || active.id === 'header-tog-insp');
+    const launcherFocused = active && ['header-tog-pal', 'header-tog-insp', 'top-tog-pal', 'top-tog-insp'].includes(active.id);
     if (!launcherFocused && ((activePanel === 'palette' && paletteClosed) || (activePanel === 'right' && inspectorClosed))) active.blur();
     if (isMobile) {
       setPanelClosed($('#palette'), paletteClosed);
@@ -1270,18 +1270,31 @@
       setPanelClosed($('#palette'), false);
       setPanelClosed($('#right-panel'), false);
     }
-    [$('#tog-pal'), $('#header-tog-pal')].forEach(button => {
+    [$('#tog-pal'), $('#header-tog-pal'), $('#top-tog-pal')].forEach(button => {
       button.setAttribute('aria-expanded', String(!paletteClosed));
       button.classList.toggle('on', !paletteClosed);
     });
-    [$('#tog-insp'), $('#header-tog-insp')].forEach(button => {
+    [$('#tog-insp'), $('#header-tog-insp'), $('#top-tog-insp')].forEach(button => {
       button.setAttribute('aria-expanded', String(!inspectorClosed));
       button.classList.toggle('on', !inspectorClosed);
     });
-    $('#header-tog-pal').setAttribute('aria-label', paletteClosed ? 'Show component palette' : 'Hide component palette');
-    $('#header-tog-pal').title = paletteClosed ? 'Show component palette' : 'Hide component palette';
-    $('#header-tog-insp').setAttribute('aria-label', inspectorClosed ? 'Show costs and inspector' : 'Hide costs and inspector');
-    $('#header-tog-insp').title = inspectorClosed ? 'Show costs and inspector' : 'Hide costs and inspector';
+    const paletteIcon = paletteClosed ? 'panel-left-open' : 'panel-left-close';
+    const inspectorIcon = inspectorClosed ? 'panel-right-open' : 'panel-right-close';
+    const panelIcon = name => {
+      const raw = window.ICONS?.[name] || '';
+      const inner = raw ? raw.slice(raw.indexOf('>') + 1, raw.lastIndexOf('</svg>')) : '';
+      return '<svg class="toggle-icon" data-icon="' + name + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+    };
+    [$('#header-tog-pal'), $('#top-tog-pal')].forEach(button => {
+      button.innerHTML = panelIcon(paletteIcon);
+      button.setAttribute('aria-label', paletteClosed ? 'Show component palette' : 'Hide component palette');
+      button.title = paletteClosed ? 'Show component palette' : 'Hide component palette';
+    });
+    [$('#header-tog-insp'), $('#top-tog-insp')].forEach(button => {
+      button.innerHTML = panelIcon(inspectorIcon);
+      button.setAttribute('aria-label', inspectorClosed ? 'Show costs and inspector' : 'Hide costs and inspector');
+      button.title = inspectorClosed ? 'Show costs and inspector' : 'Hide costs and inspector';
+    });
     $('#sheet-scrim').hidden = !(isMobile && openSheet);
     $('#close-palette').hidden = !isMobile;
     $('#close-inspector').hidden = !isMobile;
@@ -1325,11 +1338,16 @@
     app.classList.toggle(cls);
     syncPanels();
     refit();
+    const palette = cls === 'no-pal';
+    const closed = app.classList.contains(cls);
+    $(closed ? (palette ? '#top-tog-pal' : '#top-tog-insp') : (palette ? '#header-tog-pal' : '#header-tog-insp')).focus();
   };
   $('#tog-pal').addEventListener('click', () => togglePanel('no-pal'));
   $('#tog-insp').addEventListener('click', () => togglePanel('no-insp'));
   $('#header-tog-pal').addEventListener('click', () => togglePanel('no-pal'));
   $('#header-tog-insp').addEventListener('click', () => togglePanel('no-insp'));
+  $('#top-tog-pal').addEventListener('click', () => togglePanel('no-pal'));
+  $('#top-tog-insp').addEventListener('click', () => togglePanel('no-insp'));
   $('#close-palette').addEventListener('click', closeMobileSheet);
   $('#close-inspector').addEventListener('click', closeMobileSheet);
   $('#sheet-scrim').addEventListener('click', closeMobileSheet);

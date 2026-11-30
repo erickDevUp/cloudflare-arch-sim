@@ -40,11 +40,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .body{flex:1;min-height:0;display:grid;grid-template-columns:var(--pal,186px) minmax(0,1fr) var(--insp,236px)}
 .app.no-pal{--pal:0px}
 .app.no-insp{--insp:0px}
-.app.no-pal .palette,.app.no-insp .right{overflow:visible;border:0;padding:0}
+.app.no-pal .palette,.app.no-insp .right{overflow:hidden;border:0;padding:0}
 .app.no-pal .palette>*,.app.no-insp .right>*{visibility:hidden}
-.app.no-pal #header-tog-pal,.app.no-insp #header-tog-insp{position:fixed;top:66px;z-index:36;visibility:visible;box-shadow:#1d1b18 2px 2px 0}
-.app.no-pal #header-tog-pal{left:8px}
-.app.no-insp #header-tog-insp{right:8px}
+.header-toggle.top-panel-toggle{display:none}
+.app:not(.mobile).no-pal #top-tog-pal,.app:not(.mobile).no-insp #top-tog-insp{display:inline-flex}
 
 .palette{display:flex;flex-direction:column;min-height:0;padding:16px 8px 12px 12px;overflow:hidden;background:transparent;border:0}
 .pal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:0 2px 12px}
@@ -68,10 +67,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .header-toggle{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;background:var(--card);color:var(--ink);
   border:1px solid var(--line-strong);border-radius:999px;padding:0}
 .header-toggle:hover{background:var(--green)}
-.header-toggle .toggle-icon{width:12px;height:12px;transition:transform .18s}
-.header-toggle[aria-expanded="false"] .toggle-icon{transform:scaleX(-1)}
-#header-tog-pal[aria-expanded="true"] .toggle-icon{transform:scaleX(-1)}
-#header-tog-pal[aria-expanded="false"] .toggle-icon{transform:none}
+.header-toggle .toggle-icon{width:12px;height:12px}
 
 .stage{display:flex;flex-direction:column;min-width:0;min-height:0;margin:0 16px 16px 0;border:1.6px solid var(--line);border-radius:14px;
   background:var(--sheet);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 22px -16px rgba(80,60,35,.35);overflow:hidden}
