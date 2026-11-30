@@ -734,8 +734,9 @@
   function capacityHtml(res, usage) {
     const capacity = UX.userCapacity(res, usage, REQ_PER_USER_PER_MONTH);
     if (!capacity) return '';
-    const tip = 'Estimate based on ' + REQ_PER_USER_PER_MONTH +
-      ' requests per user per month. First limit: ' + capacity.label +
+    const tip = 'Estimate under the $' + res.base +
+      ' plan based on ' + REQ_PER_USER_PER_MONTH +
+      ' requests per user per month. Binding plan allowance: ' + capacity.label +
       ' (' + human(capacity.limit) + '/month).';
     const row = (label, value) => '<div class="capacity-row"><span>' + label +
       '</span><b>' + value.toLocaleString() + ' users</b></div>';

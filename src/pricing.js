@@ -21,6 +21,13 @@
     custom: { base: 0 }
   };
 
+  const PLAN_ALLOWANCE_IDS = Object.freeze([
+    'workersRequests', 'workersCpuMs', 'd1Rows', 'doRequests', 'doGbS',
+    'doSqlRowsRead', 'doSqlRowsWritten', 'doSqlStoredGb', 'kvReads', 'queueOps',
+    'r2ClassA', 'r2ClassB', 'r2StorageGb', 'imagesTransformed', 'imagesStored',
+    'imagesDelivered', 'streamStoredMinutes', 'streamDeliveredMinutes'
+  ]);
+
   const DIMS = [
     {
       id: 'workersRequests', label: 'Workers requests', unit: 1e6, usageUnit: 'requests/month',
@@ -204,7 +211,8 @@
 
   const api = {
     asOf: '2026-11-24', hoursPerMonth: HOURS_PER_MONTH, sources: SOURCES,
-    plans: PLANS, dims: DIMS, monthlyCost, monthlyUsage, modelSpend
+    plans: PLANS, dims: DIMS, planAllowanceIds: PLAN_ALLOWANCE_IDS,
+    monthlyCost, monthlyUsage, modelSpend
   };
   /** @type {any} */ (root).PRICING = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
