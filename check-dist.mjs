@@ -20,6 +20,9 @@ try {
   } else if (!fs.existsSync(trackedPath)) {
     console.error('Missing dist/cloudflare-arch-sim.html; run npm run build.');
     status = 1;
+  } else if (/window\.__SCENARIO__\s*=/.test(fs.readFileSync(trackedPath, 'utf8'))) {
+    console.error('dist embeds window.__SCENARIO__; rebuild without --scenario (npm run build) so no scenario data ships.');
+    status = 1;
   } else if (!fs.readFileSync(freshPath).equals(fs.readFileSync(trackedPath))) {
     console.error('dist is stale; run npm run build and commit dist/cloudflare-arch-sim.html.');
     status = 1;

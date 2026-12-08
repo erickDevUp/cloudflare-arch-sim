@@ -1826,7 +1826,7 @@
     hashRaw = window.SCENARIO.decode(hashMatch[1]);
     if (!hashRaw) toast('Invalid #s= scenario link');
   }
-  [hashRaw, window.__SCENARIO__].forEach(c => {
+  [hashRaw, http ? null : window.__SCENARIO__].forEach(c => {
     if (c && !booted) booted = applyScenario(c, true);
   });
 
