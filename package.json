@@ -35,6 +35,7 @@
     "lint": "eslint .",
     "test:coverage": "node --experimental-test-coverage --test",
     "check:dist": "node check-dist.mjs",
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
     "pack:check": "npm pack --dry-run --json",
     "prepublishOnly": "node --test && node build.mjs"
   },
