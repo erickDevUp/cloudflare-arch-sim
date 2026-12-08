@@ -207,6 +207,61 @@ test('capabilities advertise versions, node types, limits, and deterministic clo
   assert.ok(result.data.methods.includes('setBillingInputs'));
 });
 
+test('capabilities expose per-type param schema derived from the catalog', () => {
+  const result = API.createAgentApi(makeHost()).capabilities();
+  assert.equal(result.ok, true);
+  const { nodeTypes } = result.data;
+  // every type's params mirror catalog defaults exactly
+  for (const type of Object.keys(catalog.types)) {
+    assert.ok(nodeTypes[type], type);
+    assert.deepEqual(Object.keys(nodeTypes[type].params).sort(), Object.keys(catalog.types[type].p).sort());
+    for (const [name, def] of Object.entries(catalog.types[type].p)) {
+      assert.equal(nodeTypes[type].params[name].default, def, `${type}.${name}`);
+    }
+  }
+  // ranges come from the same catalog.ranges validation enforces
+  assert.deepEqual(
+    { min: nodeTypes.cache.params.hit.min, max: nodeTypes.cache.params.hit.max },
+    { min: catalog.ranges.hit[0], max: catalog.ranges.hit[1] });
+  assert.deepEqual(nodeTypes.durable_objects.params.transport.allowedValues, catalog.enums.transport);
+  assert.equal(nodeTypes.external_model.params.inPrice.nullable, true);
+  // kv has no 'hit' param (agents previously guessed it) — schema must say so
+  assert.equal('hit' in nodeTypes.kv.params, false);
+  assert.ok('storedGb' in nodeTypes.durable_objects.params || 'storageGb' in nodeTypes.r2.params);
+});
+
+test('a scenario built only from capabilities defaults validates first try', () => {
+  const sim = API.createAgentApi(makeHost());
+  const { nodeTypes } = sim.capabilities().data;
+  const withDefaults = type => Object.fromEntries(
+    Object.entries(nodeTypes[type].params).map(([name, spec]) => [name, spec.default]));
+  const raw = {
+    version: 1,
+    nodes: [
+      { id: 'src', type: 'traffic', p: withDefaults('traffic') },
+      { id: 'c', type: 'cache', p: withDefaults('cache') },
+      { id: 's', type: 'workers', p: withDefaults('workers') }
+    ],
+    edges: [{ from: 'src', to: 'c' }, { from: 'c', to: 's' }]
+  };
+  assert.equal(sim.validate(raw).ok, true);
+});
+
+test('getState summary is compact, opt-in, and rejects unknown options', () => {
+  const sim = API.createAgentApi(makeHost());
+  const full = sim.getState();
+  const summary = sim.getState({ summary: true });
+  assert.equal(full.ok, true);
+  assert.equal(summary.ok, true);
+  assert.equal(summary.data.summary, true);
+  assert.ok(summary.data.nodes && summary.data.totals && 'warnings' in summary.data);
+  assert.equal('scenario' in summary.data, false);
+  assert.equal('provenance' in summary.data, false);
+  assert.ok(JSON.stringify(summary.data).length < JSON.stringify(full.data).length / 4);
+  assert.equal(sim.getState({ bogus: true }).ok, false);
+  assert.equal(sim.getState({ summary: true }).data.nodes.queue.type, 'queues');
+});
+
 test('validate is strict, structured, and non-mutating', () => {
   const host = makeHost();
   const sim = API.createAgentApi(host);

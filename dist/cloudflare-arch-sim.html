@@ -2738,6 +2738,64 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
     return { data: buildSnapshot(simulation, scenario, host) };
   }
 
+  // Derived from the same catalog inspectParams/validateParamPatch enforce:
+  // defaults are type.p values, ranges/enums are catalog-level by param name.
+  function nodeParamSchema(catalog) {
+    const out = {};
+    Object.keys(catalog.types).sort().forEach(type => {
+      const params = {};
+      Object.entries(catalog.types[type].p || {}).forEach(([name, def]) => {
+        if (catalog.enums && catalog.enums[name]) params[name] = { default: def, allowedValues: catalog.enums[name].slice() };
+        else if (def === null) params[name] = { default: null, nullable: true };
+        else if (catalog.ranges && catalog.ranges[name]) {
+          const r = catalog.ranges[name];
+          params[name] = { default: def, min: r[0], max: r[1] };
+          if (r[2] !== undefined) params[name].step = r[2];
+        } else params[name] = { default: def };
+      });
+      out[type] = { params };
+    });
+    return out;
+  }
+
+  function summarizeSnapshot(snapshot) {
+    const monthly = snapshot.cloudflare.monthly || {};
+    return clone({
+      apiVersion: VERSION,
+      schemaVersion: SCHEMA_VERSION,
+      summary: true,
+      runId: snapshot.runId || null,
+      scenarioRevision: snapshot.scenarioRevision,
+      scenarioHash: snapshot.scenarioHash,
+      dirty: snapshot.dirty,
+      time: snapshot.time,
+      running: snapshot.running,
+      plan: snapshot.plan,
+      budget: snapshot.budget,
+      baseFee: snapshot.baseFee,
+      requestCount: snapshot.requestCount,
+      totals: {
+        cloudflareSpent: snapshot.simulation.spent,
+        cloudflareRatePerSec: snapshot.cloudflare.rate,
+        monthlyTotal: monthly.total != null ? monthly.total : null,
+        overage: snapshot.cloudflare.overage,
+        exceededAllowances: snapshot.cloudflare.exceeded.map(item => item.id),
+        unverified: snapshot.cloudflare.unverified,
+        modelMonthly: snapshot.model.monthly,
+        modelSet: snapshot.model.set
+      },
+      nodes: Object.fromEntries(Object.entries(snapshot.nodes).map(([id, n]) => {
+        const entry = { type: n.type, lambda: n.lambda, out: n.out, util: n.util, err: n.err, lat: n.lat, cost: n.cost };
+        if (n.type === 'queues') { entry.capacity = n.capacity; entry.backlog = n.backlog; entry.drops = n.drops; }
+        if (n.type === 'durable_objects') { entry.overloaded = n.overloaded; entry.objects = n.objects; }
+        return [id, entry];
+      })),
+      warnings: snapshot.warnings.map(w => ({ code: w.code, message: w.message, details: w.details })),
+      unsupported: snapshot.unsupported,
+      errors: snapshot.warnings.filter(w => w.code === 'UNSUPPORTED_CONTENT' || w.code === 'CYCLE_DETECTED')
+    });
+  }
+
   function capabilities(host) {
     return clone({
       apiVersion: VERSION,
@@ -2746,6 +2804,8 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       deterministicClock: true,
       clock: 'simulated-seconds',
       supportedNodeTypes: Object.keys(host.catalog.types).sort(),
+      nodeTypes: nodeParamSchema(host.catalog),
+      stateSummary: 'Call getState({ summary: true }) for totals, per-node util/cost, and warnings without the full snapshot.',
       limits: LIMITS,
       persistence: host.getChannelStatus(),
       methods: ['capabilities', 'validate', 'loadScenario', 'setParams', 'setPlan', 'setBillingInputs',
@@ -2878,8 +2938,14 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
           return { data: CORE.controlState(host.getSimulation(), host.getIdentity()) };
         });
       },
-      getState() {
-        return request(++seq, () => stateResult(host));
+      getState(options) {
+        return request(++seq, () => {
+          const checked = validateBooleanOptions(options, ['summary']);
+          if (checked.error) return { error: checked.error };
+          const result = stateResult(host);
+          if (result.error || !checked.options.summary) return result;
+          return { data: summarizeSnapshot(result.data) };
+        });
       },
       exportScenario(options) {
         return request(++seq, () => {
@@ -2928,7 +2994,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   return {
     VERSION, SCHEMA_VERSION, MODEL_VERSION, LIMITS, ERROR_CODES,
     success, failure, validateScenario, validateParamPatch, validatePlan, validateBillingPatch, validateRunOptions,
-    buildSnapshot, createAgentApi
+    buildSnapshot, createAgentApi, nodeParamSchema, summarizeSnapshot
   };
 });
 

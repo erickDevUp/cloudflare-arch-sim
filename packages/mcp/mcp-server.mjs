@@ -116,9 +116,9 @@ const TOOL_SPECS = [
   },
   {
     name: 'sim_get_state',
-    description: 'Return the complete deterministic state snapshot, assessment, diagnostics, assumptions, and provenance.',
-    schema: noArgs,
-    run: service => service.getState(),
+    description: 'Return the complete deterministic state snapshot, or pass options.summary=true for totals, per-node utilization/cost, and warnings only (much smaller; use for iteration).',
+    schema: z.object({ options: z.object({ summary: z.boolean().optional().describe('Return compact summary instead of the full snapshot.') }).strict().optional() }).strict(),
+    run: (service, args) => service.getState(args.options),
     annotations: { readOnlyHint: true }
   },
   {
@@ -247,7 +247,7 @@ function registerPrompts(server) {
           '2. Build a version 1 scenario, call sim_validate_scenario, then sim_load_scenario.',
           '3. Use sim_set_node_params, then compare free, paid, or custom with sim_set_plan and sim_set_billing_inputs.',
           '4. Call sim_advance with exact simulated seconds; never rely on wall-clock waits. Use sim_pause to stop and sim_reset to clear runtime counters.',
-          '5. Inspect sim_get_state for bottlenecks, Queue backlog/drops, billing, warnings, assumptions, and provenance.',
+          '5. Inspect state with sim_get_state options.summary=true while iterating (totals, per-node util/cost, warnings); use the full sim_get_state only for final provenance. Build scenarios from sim_capabilities nodeTypes params so the first validate passes.',
           '6. Call sim_export_scenario with assessment and provenance enabled for the final artifact.',
           'MCP v1 is local stdio only: do not expect filesystem save, HTTP transport, or remote deployment.',
           'Report runId, simulated time, requestCount, key metrics, monthly Cloudflare cost, separate model spend, warnings, and limitations.'

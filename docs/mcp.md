@@ -96,7 +96,7 @@ Failures set MCP `isError: true` and return the same envelope in both text and s
 
 | Tool | Input | Success data |
 |---|---|---|
-| `sim_capabilities` | None | Versions, node types, limits, clock, supported methods, and stdio persistence status |
+| `sim_capabilities` | None | Versions, node types with per-type param schema (`nodeTypes[type].params[name]` has `default` plus `min`/`max`/`step`, `allowedValues`, or `nullable`), limits, clock, supported methods, and stdio persistence status. Read this before building a scenario so the first validate succeeds. |
 | `sim_validate_scenario` | `{ scenario }` | `{ valid, scenario, warnings, unsupported }` |
 | `sim_load_scenario` | `{ scenario, options?: { resetRuntime?: boolean } }` | Loaded scenario, warnings, run identity, and dirty status |
 | `sim_set_node_params` | `{ nodeId, params }` | `{ nodeId, params }` after atomic recomputation |
@@ -105,7 +105,7 @@ Failures set MCP `isError: true` and return the same envelope in both text and s
 | `sim_advance` | `{ seconds }` | Runtime identity after exact simulated-time advancement |
 | `sim_pause` | None | Runtime identity with `running: false` |
 | `sim_reset` | None | Fresh run identity with runtime counters cleared |
-| `sim_get_state` | None | Complete state, assessment, diagnostics, assumptions, and provenance |
+| `sim_get_state` | `{ options?: { summary?: boolean } }` | Full state by default; with `options.summary: true`, totals, per-node utilization/cost, warnings, and unsupported content only (use for iteration) |
 | `sim_export_scenario` | `{ options?: { assessment?: boolean, provenance?: boolean } }` | Canonical scenario with optional assessment/provenance |
 
 `sim_load_scenario` is always strict. `resetRuntime` defaults to `true`; `false` preserves time, spend, request counters, model spend, and matching Queue state while replacing the architecture. MCP does not accept `persist` or `strict: false`.
