@@ -142,11 +142,11 @@ from the Cloudflare total and remains `unset` until all token fields are complet
 
 ## Install and run
 
-**At this commit the npm package is not published yet** — there is no working `npx` command.
-Once it is published, install-free invocation will be `npx cloudflare-arch-sim`; until then,
-run the tools from a checkout with Node 18 or newer. `lucide-static` is a build-time icon
-dependency. The MCP workspace owns `@modelcontextprotocol/sdk` `^1.32.2` and `zod`; the root
-package has no runtime dependencies, and the static HTML remains dependency-free.
+The npm package is published: `npx cloudflare-arch-sim` works with no install step, or use
+`npm install -g cloudflare-arch-sim` for a persistent command. From a checkout, run the tools
+with Node 18 or newer. `lucide-static` is a build-time icon dependency. The MCP workspace owns
+`@modelcontextprotocol/sdk` `^1.32.2` and `zod`; the root package has no runtime dependencies,
+and the static HTML remains dependency-free.
 
 ### Local development
 
@@ -167,7 +167,7 @@ at `/scenario`, and an SSE stream at `/events`. Build trap: `node build.mjs --sc
 starting the shared channel, or point `serve.mjs --file` at the pinned build and accept that it is
 a snapshot. The server warns when the page it serves embeds a scenario.
 
-### npm CLI (after publication)
+### npm CLI
 
 ```bash
 npx cloudflare-arch-sim                       # serve page + state channel on 127.0.0.1:8787
@@ -198,10 +198,21 @@ and `pricing://provenance`), and the `assess_architecture` prompt. It reuses the
 validation, deterministic clock, billing, diagnostics, and provenance as browser `SIM_API`.
 
 MCP v1 is local stdio only. It has no filesystem save, scenario merge, HTTP listener, or remote
-transport, and each child-process session starts from `scenario.json`. The MCP workspace owns the
-`cloudflare-arch-sim-mcp` bin; exposing it from the root npm package is deferred until that
-workspace is published separately. See [docs/mcp.md](docs/mcp.md) for client configuration, tool
-inputs, envelopes, and examples.
+transport, and each child-process session starts from `scenario.json`. The MCP workspace is
+published separately as `cloudflare-arch-sim-mcp`. To wire it into an MCP client:
+
+```json
+{
+  "mcpServers": {
+    "cloudflare-arch-sim": {
+      "command": "npx",
+      "args": ["-y", "cloudflare-arch-sim-mcp"]
+    }
+  }
+}
+```
+
+See [docs/mcp.md](docs/mcp.md) for client configuration, tool inputs, envelopes, and examples.
 
 ## State channel — humans and agents edit the same scenario
 
