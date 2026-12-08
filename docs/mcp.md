@@ -33,9 +33,9 @@ In a workspace checkout, npm links the MCP package bin into `node_modules/.bin`:
 }
 ```
 
-The root `cloudflare-arch-sim` package intentionally does not expose this bin. Publishing the MCP workspace separately is deferred; this PR does not add a root-package wrapper.
+The root `cloudflare-arch-sim` package intentionally does not expose this bin; the MCP workspace is published separately as `cloudflare-arch-sim-mcp`.
 
-Once the MCP workspace is published to npm, clients can spawn it without a checkout:
+Clients can spawn the published MCP workspace without a checkout:
 
 ```json
 {
@@ -50,7 +50,7 @@ Once the MCP workspace is published to npm, clients can spawn it without a check
 
 The same `mcpServers` object shape is used by Claude Desktop, VS Code (`.vscode/mcp.json`), Cursor
 and most stdio MCP clients; only the file it lives in differs. Use the absolute-path form above
-when working from a checkout, and the `npx` form once published — the server speaks identical
+when working from a checkout, and the `npx` form for the published package — the server speaks identical
 protocol either way. There is no HTTP/SSE variant: do not point clients at `serve.mjs`.
 
 The MCP workspace requires Node 18 or newer and owns `@modelcontextprotocol/sdk` `^1.32.2` and `zod` `^4.6.7`; the root package has no runtime dependencies. stdout carries only MCP protocol frames; diagnostics go to stderr. The SDK's HTTP-only Hono adapter remains inside the MCP dependency tree and is never imported or started by this stdio server.
