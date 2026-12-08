@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cloudflare architecture simulator</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M20.4 22.2H10.5a8.2 8.2 0 1 1 7.8-10.5h2.1a5.25 5.25 0 1 1 0 10.5Z' fill='%23f4cc7a' stroke='%231d1b18' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -412,10 +412,15 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
       <button id="top-tog-pal" class="header-toggle top-panel-toggle" type="button" aria-label="Show component palette" title="Show component palette" aria-controls="palette" aria-expanded="false"><svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button>
       <span class="logo" aria-hidden="true">
         <svg viewBox="0 0 28 28" fill="none" stroke="#1d1b18" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="14,2 24,8 14,14 4,8" fill="#f7d79b"/>
-          <polygon points="4,8 14,14 14,25 4,19" fill="#e7b65e"/>
-          <polygon points="14,14 24,8 24,19 14,25" fill="#f4cc7a"/>
-          <path d="M14 14v11M4 8l10 6 10-6M14 2v12M9 5l10 6M19 5 9 11"/>
+          <defs>
+            <clipPath id="logo-cloud-clip"><path d="M20.4 22.2H10.5a8.2 8.2 0 1 1 7.8-10.5h2.1a5.25 5.25 0 1 1 0 10.5Z"/></clipPath>
+          </defs>
+          <g clip-path="url(#logo-cloud-clip)">
+            <rect width="28" height="28" fill="#f4cc7a"/>
+            <path d="M0 17h28v11H0z" fill="#e7b65e"/>
+            <circle cx="12" cy="9" r="7" fill="#f7d79b"/>
+          </g>
+          <path d="M20.4 22.2H10.5a8.2 8.2 0 1 1 7.8-10.5h2.1a5.25 5.25 0 1 1 0 10.5Z"/>
         </svg>
       </span>
       <div>
