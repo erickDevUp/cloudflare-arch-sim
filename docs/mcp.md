@@ -100,9 +100,9 @@ Failures set MCP `isError: true` and return the same envelope in both text and s
 | `sim_validate_scenario` | `{ scenario }` | `{ valid, scenario, warnings, unsupported }` |
 | `sim_load_scenario` | `{ scenario, options?: { resetRuntime?: boolean } }` | Loaded scenario, warnings, run identity, and dirty status |
 | `sim_set_node_params` | `{ nodeId, params }` | `{ nodeId, params }` after atomic recomputation |
-| `sim_set_plan` | `{ plan: "free" \| "paid" \| "custom" }` | Updated state snapshot |
-| `sim_set_billing_inputs` | `{ inputs: { baseFee?: number, budget?: number } }` | Updated state snapshot |
-| `sim_advance` | `{ seconds }` | Runtime identity after exact simulated-time advancement |
+| `sim_set_plan` | `{ plan: "free" \| "paid" \| "custom", options?: { summary?: boolean } }` | Updated state snapshot; with `options.summary: true`, the compact summary (same shape as `sim_get_state` summary) — use while iterating |
+| `sim_set_billing_inputs` | `{ inputs: { baseFee?: number, budget?: number }, options?: { summary?: boolean } }` | Updated state snapshot; `options.summary: true` returns the compact summary — use while iterating |
+| `sim_advance` | `{ seconds, options?: { summary?: boolean } }` | Runtime identity after exact simulated-time advancement; with `options.summary: true`, the compact summary state instead |
 | `sim_pause` | None | Runtime identity with `running: false` |
 | `sim_reset` | None | Fresh run identity with runtime counters cleared |
 | `sim_get_state` | `{ options?: { summary?: boolean } }` | Full state by default; with `options.summary: true`, totals, per-node utilization/cost, warnings, and unsupported content only (use for iteration) |
