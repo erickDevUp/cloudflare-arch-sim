@@ -420,8 +420,11 @@
   }
 
   function validateRunOptions(options) {
-    if (!isObject(options) || Object.keys(options).some(key => key !== 'seconds')) {
+    if (!isObject(options) || Object.keys(options).some(key => key !== 'seconds' && key !== 'summary')) {
       return { error: { code: ERROR_CODES.INVALID_OPTIONS, message: 'Run requires a seconds option' } };
+    }
+    if (options.summary !== undefined && typeof options.summary !== 'boolean') {
+      return { error: { code: ERROR_CODES.INVALID_OPTIONS, message: 'Boolean options required', details: { options: ['summary'] } } };
     }
     if (!finite(options.seconds) || options.seconds <= 0 || options.seconds > LIMITS.maxRunSeconds) {
       return {
@@ -432,7 +435,7 @@
         }
       };
     }
-    return { seconds: options.seconds };
+    return { seconds: options.seconds, summary: options.summary === true };
   }
 
   function cycleNodes(scenario) {
@@ -831,7 +834,7 @@
       clock: 'simulated-seconds',
       supportedNodeTypes: Object.keys(host.catalog.types).sort(),
       nodeTypes: nodeParamSchema(host.catalog),
-      stateSummary: 'Call getState({ summary: true }) for totals, per-node util/cost, and warnings without the full snapshot.',
+      stateSummary: 'Pass { summary: true } to getState, setPlan, setBillingInputs, or run for totals, per-node util/cost, and warnings without the full snapshot.',
       limits: LIMITS,
       persistence: host.getChannelStatus(),
       methods: ['capabilities', 'validate', 'loadScenario', 'setParams', 'setPlan', 'setBillingInputs',
@@ -848,6 +851,8 @@
       throw new Error('SIM_API host is incomplete');
     }
     let seq = 0;
+    const maybeSummary = (result, summary) =>
+      (result.error || !summary ? result : { data: summarizeSnapshot(result.data) });
     const loadedData = (validated, saved) => {
       const identity = CORE.identityState(host.getIdentity());
       return {
@@ -906,20 +911,24 @@
           return { data: host.setParams(nodeId, validated.patch) };
         });
       },
-      setPlan(plan) {
+      setPlan(plan, options) {
         return request(++seq, () => {
+          const checked = validateBooleanOptions(options, ['summary']);
+          if (checked.error) return { error: checked.error };
           const validated = validatePlan(plan);
           if (validated.error) return { error: validated.error };
           host.setPlan(validated.plan);
-          return stateResult(host);
+          return maybeSummary(stateResult(host), checked.options.summary);
         });
       },
-      setBillingInputs(patch) {
+      setBillingInputs(patch, options) {
         return request(++seq, () => {
+          const checked = validateBooleanOptions(options, ['summary']);
+          if (checked.error) return { error: checked.error };
           const validated = validateBillingPatch(patch);
           if (validated.error) return { error: validated.error };
           host.setBillingInputs(validated.patch);
-          return stateResult(host);
+          return maybeSummary(stateResult(host), checked.options.summary);
         });
       },
       reset() {
@@ -933,6 +942,7 @@
           const validated = validateRunOptions(options);
           if (validated.error) return { error: validated.error };
           host.run(validated.seconds);
+          if (validated.summary) return maybeSummary(stateResult(host), true);
           return { data: CORE.controlState(host.getSimulation(), host.getIdentity()) };
         });
       },
@@ -968,9 +978,7 @@
         return request(++seq, () => {
           const checked = validateBooleanOptions(options, ['summary']);
           if (checked.error) return { error: checked.error };
-          const result = stateResult(host);
-          if (result.error || !checked.options.summary) return result;
-          return { data: summarizeSnapshot(result.data) };
+          return maybeSummary(stateResult(host), checked.options.summary);
         });
       },
       exportScenario(options) {

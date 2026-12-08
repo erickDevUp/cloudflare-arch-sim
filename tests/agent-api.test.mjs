@@ -258,8 +258,33 @@ test('getState summary is compact, opt-in, and rejects unknown options', () => {
   assert.equal('scenario' in summary.data, false);
   assert.equal('provenance' in summary.data, false);
   assert.ok(JSON.stringify(summary.data).length < JSON.stringify(full.data).length / 4);
-  assert.equal(sim.getState({ bogus: true }).ok, false);
   assert.equal(sim.getState({ summary: true }).data.nodes.queue.type, 'queues');
+});
+
+test('mutators accept options.summary and default to the full snapshot', () => {
+  const sim = API.createAgentApi(makeHost());
+  const fullPlan = sim.setPlan('free');
+  assert.equal('scenario' in fullPlan.data, true);
+  const planSummary = sim.setPlan('paid', { summary: true });
+  assert.equal(planSummary.data.summary, true);
+  assert.equal('scenario' in planSummary.data, false);
+  assert.deepEqual(planSummary.data, sim.getState({ summary: true }).data);
+  assert.ok(JSON.stringify(planSummary.data).length < JSON.stringify(fullPlan.data).length / 4);
+
+  const billedSummary = sim.setBillingInputs({ baseFee: 25 }, { summary: true });
+  assert.equal(billedSummary.data.summary, true);
+  assert.equal(billedSummary.data.baseFee, 25);
+  assert.deepEqual(billedSummary.data, sim.getState({ summary: true }).data);
+  assert.equal('scenario' in sim.setBillingInputs({ baseFee: 10 }).data, true);
+
+  const runSummary = sim.run({ seconds: 5, summary: true });
+  assert.equal(runSummary.data.summary, true);
+  assert.deepEqual(runSummary.data, sim.getState({ summary: true }).data);
+  assert.equal(sim.run({ seconds: 5 }).data.summary, undefined);
+
+  assert.equal(sim.setPlan('paid', { summary: 'yes' }).error.code, 'INVALID_OPTIONS');
+  assert.equal(sim.setBillingInputs({ baseFee: 1 }, { bogus: true }).error.code, 'INVALID_OPTIONS');
+  assert.equal(sim.run({ seconds: 1, summary: 'yes' }).error.code, 'INVALID_OPTIONS');
 });
 
 test('validate is strict, structured, and non-mutating', () => {

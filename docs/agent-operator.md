@@ -75,13 +75,13 @@ All methods are synchronous except `save()` and `loadScenario(..., { persist: tr
 | `validate(raw)` | `{ valid, scenario, warnings, unsupported }` | Strict, non-mutating validation with the same checks as a default load. |
 | `loadScenario(raw, options?)` | `{ scenario, warnings, unsupported, scenarioRevision, scenarioHash, runId, dirty, save }` | Defaults to `{ resetRuntime: true, strict: true, persist: false }`; installs atomically and returns a fresh `runId`. |
 | `setParams(nodeId, patch)` | `{ nodeId, params }` | Validates the whole patch before updating one node. Marks the scenario dirty. |
-| `setPlan(plan)` | Updated `getState()` snapshot | Accepts `free`, `paid`, or `custom`; recomputes billing and plan-derived allowances without resetting runtime. |
-| `setBillingInputs(patch)` | Updated `getState()` snapshot | Atomically patches finite `baseFee >= 0` and/or `budget >= 1`. Custom monthly cost uses `baseFee`; `budget` is the Custom assessment threshold. |
+| `setPlan(plan, options?)` | Updated `getState()` snapshot, or the compact summary with `{ summary: true }` | Accepts `free`, `paid`, or `custom`; recomputes billing and plan-derived allowances without resetting runtime. Pass `summary: true` while iterating. |
+| `setBillingInputs(patch, options?)` | Updated `getState()` snapshot, or the compact summary with `{ summary: true }` | Atomically patches finite `baseFee >= 0` and/or `budget >= 1`. Custom monthly cost uses `baseFee`; `budget` is the Custom assessment threshold. Pass `summary: true` while iterating. |
 | `setSpeed(speed)` | Runtime identity/control state | Accepts an integer from 1 through 7200. |
 | `start(options?)` | Runtime identity/control state | Starts the human wall-clock loop. Optional `{ speed }`. |
 | `pause()` | Runtime identity/control state | Stops advancement without resetting counters. |
 | `reset()` | Runtime identity/control state | Stops running, clears runtime only, preserves architecture/storage/speed/plan inputs, and returns a fresh `runId`. |
-| `run(options)` | Runtime identity/control state | Pauses and advances exactly `{ seconds }`, up to 31536000 per call. |
+| `run(options)` | Runtime identity/control state, or the compact summary with `{ seconds, summary: true }` | Pauses and advances exactly `{ seconds }`, up to 31536000 per call. Pass `summary: true` while iterating. |
 | `getState()` / `getState({ summary: true })` | Structured snapshot | Full snapshot by default. `summary: true` returns totals, per-node utilization/cost, warnings, and unsupported content only — use it while iterating. `capabilities().data.nodeTypes[type].params` lists each param's default and `min`/`max`/`step`, `allowedValues`, or `nullable`; read it before `validate()` instead of guessing. |
 | `exportScenario(options?)` | Canonical scenario or `{ scenario, assessment?, provenance? }` | Defaults to the canonical scenario. Options accept `{ assessment, provenance }`. |
 | `save()` | `{ revision, hash, scenario, eventId }` | Persists through `/scenario`; resolves only after a valid 2xx response. |

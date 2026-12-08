@@ -78,10 +78,15 @@ test('MCP tool schemas are explicit, strict, and bounded', () => {
   assert.equal(TOOL_SCHEMAS.sim_set_node_params.safeParse({ nodeId: 'source', params: [] }).success, false);
   assert.equal(TOOL_SCHEMAS.sim_set_plan.safeParse({ plan: 'free' }).success, true);
   assert.equal(TOOL_SCHEMAS.sim_set_plan.safeParse({ plan: 'enterprise' }).success, false);
+  assert.equal(TOOL_SCHEMAS.sim_set_plan.safeParse({ plan: 'free', options: { summary: true } }).success, true);
+  assert.equal(TOOL_SCHEMAS.sim_set_plan.safeParse({ plan: 'free', options: { summary: 'yes' } }).success, false);
   assert.equal(TOOL_SCHEMAS.sim_set_billing_inputs.safeParse({ inputs: { baseFee: 0, budget: 1 } }).success, true);
   assert.equal(TOOL_SCHEMAS.sim_set_billing_inputs.safeParse({ inputs: { budget: 0 } }).success, false);
   assert.equal(TOOL_SCHEMAS.sim_set_billing_inputs.safeParse({ inputs: { rateMonthly: 1 } }).success, false);
+  assert.equal(TOOL_SCHEMAS.sim_set_billing_inputs.safeParse({ inputs: { budget: 1 }, options: { summary: true } }).success, true);
   assert.equal(TOOL_SCHEMAS.sim_advance.safeParse({ seconds: 1 }).success, true);
+  assert.equal(TOOL_SCHEMAS.sim_advance.safeParse({ seconds: 1, options: { summary: true } }).success, true);
+  assert.equal(TOOL_SCHEMAS.sim_advance.safeParse({ seconds: 1, options: { bogus: true } }).success, false);
   assert.equal(TOOL_SCHEMAS.sim_advance.safeParse({ seconds: 0 }).success, false);
   assert.equal(TOOL_SCHEMAS.sim_advance.safeParse({ seconds: 31536001 }).success, false);
   assert.equal(TOOL_SCHEMAS.sim_advance.safeParse({ seconds: Number.POSITIVE_INFINITY }).success, false);
@@ -178,12 +183,21 @@ test('SDK stdio client lists and exercises tools, resources, prompt, errors, and
 
     const free = await call('sim_set_plan', { plan: 'free' });
     assert.equal(free.data.monthly.total, 0);
+    const paidSummary = await call('sim_set_plan', { plan: 'paid', options: { summary: true } });
+    assert.equal(paidSummary.data.summary, true);
+    assert.equal('scenario' in paidSummary.data, false);
+    assert.deepEqual(paidSummary.data, (await call('sim_get_state', { options: { summary: true } })).data);
+    assert.ok(JSON.stringify(paidSummary.data).length < JSON.stringify(free.data).length / 4);
     const paid = await call('sim_set_plan', { plan: 'paid' });
     assert.equal(paid.data.monthly.base, 5);
     await call('sim_set_plan', { plan: 'custom' });
     const billed = await call('sim_set_billing_inputs', { inputs: { baseFee: 25, budget: 1000 } });
     assert.equal(billed.data.baseFee, 25);
     assert.equal(billed.data.monthly.base, 25);
+    const billedSummary = await call('sim_set_billing_inputs', { inputs: { baseFee: 25 }, options: { summary: true } });
+    assert.equal(billedSummary.data.summary, true);
+    assert.equal(billedSummary.data.baseFee, 25);
+    assert.deepEqual(billedSummary.data, (await call('sim_get_state', { options: { summary: true } })).data);
     const billedState = await call('sim_get_state', {});
     const invalidBilling = await call('sim_set_billing_inputs', { inputs: { budget: 0 } });
     assert.equal(invalidBilling.error.code, 'PARAMETER_OUT_OF_RANGE');
@@ -192,8 +206,13 @@ test('SDK stdio client lists and exercises tools, resources, prompt, errors, and
 
     const advanced = await call('sim_advance', { seconds: 10 });
     assert.equal(advanced.data.time, 10);
+    const advancedSummary = await call('sim_advance', { seconds: 10, options: { summary: true } });
+    assert.equal(advancedSummary.data.summary, true);
+    assert.equal(advancedSummary.data.time, 20);
+    assert.deepEqual(advancedSummary.data, (await call('sim_get_state', { options: { summary: true } })).data);
     const advancedState = await call('sim_get_state', {});
-    assert.equal(advancedState.data.requestCount, 100);
+    assert.equal(advancedState.data.requestCount, 200);
+    assert.equal(advancedState.data.time, 20);
     const invalidAdvance = await call('sim_advance', { seconds: 0 });
     assert.equal(invalidAdvance.error.code, 'INVALID_OPTIONS');
     assert.equal(invalidAdvance.error.path, '/seconds');

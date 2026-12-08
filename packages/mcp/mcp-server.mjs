@@ -22,6 +22,7 @@ const loadOptions = z.object({
 }).strict().describe('In-memory load options. MCP v1 always validates strictly and never persists.');
 const paramsInput = z.record(z.string(), z.unknown())
   .describe('Non-empty node parameter patch using catalog names and finite numeric or enum values.');
+const summaryOptions = z.object({ summary: z.boolean().optional().describe('Return compact summary instead of the full snapshot.') }).strict();
 const exportOptions = z.object({
   assessment: z.boolean().optional().describe('Include Cloudflare/model billing, node metrics, and diagnostics.'),
   provenance: z.boolean().optional().describe('Include pricing and per-node provenance.')
@@ -74,33 +75,36 @@ const TOOL_SPECS = [
   },
   {
     name: 'sim_set_plan',
-    description: 'Set the Cloudflare plan to free, paid, or custom and recompute billing without resetting runtime.',
+    description: 'Set the Cloudflare plan to free, paid, or custom and recompute billing without resetting runtime. Pass options.summary=true while iterating to get the compact summary instead of the full state dump.',
     schema: z.object({
-      plan: z.enum(['free', 'paid', 'custom']).describe('Cloudflare plan used for allowances and monthly cost.')
+      plan: z.enum(['free', 'paid', 'custom']).describe('Cloudflare plan used for allowances and monthly cost.'),
+      options: summaryOptions.optional()
     }).strict(),
     path: '/plan',
-    run: (service, args) => service.setPlan(args.plan)
+    run: (service, args) => service.setPlan(args.plan, args.options)
   },
   {
     name: 'sim_set_billing_inputs',
-    description: 'Atomically set a finite Custom base fee of at least 0 and/or budget of at least 1 USD/month.',
+    description: 'Atomically set a finite Custom base fee of at least 0 and/or budget of at least 1 USD/month. Pass options.summary=true while iterating to get the compact summary instead of the full state dump.',
     schema: z.object({
       inputs: z.object({
         baseFee: z.number().finite().nonnegative().optional().describe('Custom monthly base fee in USD.'),
         budget: z.number().finite().min(1).optional().describe('Custom monthly budget threshold in USD.')
-      }).strict()
+      }).strict(),
+      options: summaryOptions.optional()
     }).strict(),
     path: '/inputs',
-    run: (service, args) => service.setBillingInputs(args.inputs)
+    run: (service, args) => service.setBillingInputs(args.inputs, args.options)
   },
   {
     name: 'sim_advance',
-    description: 'Pause and advance by an exact number of simulated seconds, up to 31536000 per call.',
+    description: 'Pause and advance by an exact number of simulated seconds, up to 31536000 per call. Pass options.summary=true while iterating to get the compact summary instead of control state.',
     schema: z.object({
-      seconds: z.number().finite().positive().max(API.LIMITS.maxRunSeconds).describe('Exact simulated seconds to advance.')
+      seconds: z.number().finite().positive().max(API.LIMITS.maxRunSeconds).describe('Exact simulated seconds to advance.'),
+      options: summaryOptions.optional()
     }).strict(),
     path: '/seconds',
-    run: (service, args) => service.run({ seconds: args.seconds })
+    run: (service, args) => service.run({ seconds: args.seconds, summary: args.options && args.options.summary })
   },
   {
     name: 'sim_pause',
@@ -117,7 +121,7 @@ const TOOL_SPECS = [
   {
     name: 'sim_get_state',
     description: 'Return the complete deterministic state snapshot, or pass options.summary=true for totals, per-node utilization/cost, and warnings only (much smaller; use for iteration).',
-    schema: z.object({ options: z.object({ summary: z.boolean().optional().describe('Return compact summary instead of the full snapshot.') }).strict().optional() }).strict(),
+    schema: z.object({ options: summaryOptions.optional() }).strict(),
     run: (service, args) => service.getState(args.options),
     annotations: { readOnlyHint: true }
   },
@@ -247,7 +251,7 @@ function registerPrompts(server) {
           '2. Build a version 1 scenario, call sim_validate_scenario, then sim_load_scenario.',
           '3. Use sim_set_node_params, then compare free, paid, or custom with sim_set_plan and sim_set_billing_inputs.',
           '4. Call sim_advance with exact simulated seconds; never rely on wall-clock waits. Use sim_pause to stop and sim_reset to clear runtime counters.',
-          '5. Inspect state with sim_get_state options.summary=true while iterating (totals, per-node util/cost, warnings); use the full sim_get_state only for final provenance. Build scenarios from sim_capabilities nodeTypes params so the first validate passes.',
+          '5. While iterating, pass options.summary=true on sim_set_plan, sim_set_billing_inputs, and sim_advance (and sim_get_state) to get totals, per-node util/cost, and warnings only; fetch the full state only when you need node/edge detail or final provenance. Build scenarios from sim_capabilities nodeTypes params so the first validate passes.',
           '6. Call sim_export_scenario with assessment and provenance enabled for the final artifact.',
           'MCP v1 is local stdio only: do not expect filesystem save, HTTP transport, or remote deployment.',
           'Report runId, simulated time, requestCount, key metrics, monthly Cloudflare cost, separate model spend, warnings, and limitations.'
