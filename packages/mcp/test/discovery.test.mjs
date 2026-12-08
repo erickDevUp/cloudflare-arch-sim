@@ -47,7 +47,7 @@ test('MCP stdio preserves the exact 11-tool, 3-resource, and prompt discovery su
     assert.deepEqual(prompts.prompts.map(item => item.name), ['assess_architecture']);
     const surface = canonical({ tools: tools.tools, resources: resources.resources, contents, prompts: prompts.prompts, prompt });
     const digest = createHash('sha256').update(JSON.stringify(surface)).digest('hex');
-    assert.equal(digest, '683d51f619ab6923cc979a9e490853f2cf6cb5da853d277be6061ad502108824');
+    assert.equal(digest, 'c4ecd7cc8b17c593aa16883b6c0092f96469f6b0b1cda3fec38c20a1056e9b6c');
     assert.equal(stderr, '');
   } finally {
     await client.close();

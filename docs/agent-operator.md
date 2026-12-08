@@ -82,7 +82,7 @@ All methods are synchronous except `save()` and `loadScenario(..., { persist: tr
 | `pause()` | Runtime identity/control state | Stops advancement without resetting counters. |
 | `reset()` | Runtime identity/control state | Stops running, clears runtime only, preserves architecture/storage/speed/plan inputs, and returns a fresh `runId`. |
 | `run(options)` | Runtime identity/control state | Pauses and advances exactly `{ seconds }`, up to 31536000 per call. |
-| `getState()` | Structured snapshot | Returns identity, runtime, billing, node metrics, diagnostics, and provenance without mutating state. |
+| `getState()` / `getState({ summary: true })` | Structured snapshot | Full snapshot by default. `summary: true` returns totals, per-node utilization/cost, warnings, and unsupported content only — use it while iterating. `capabilities().data.nodeTypes[type].params` lists each param's default and `min`/`max`/`step`, `allowedValues`, or `nullable`; read it before `validate()` instead of guessing. |
 | `exportScenario(options?)` | Canonical scenario or `{ scenario, assessment?, provenance? }` | Defaults to the canonical scenario. Options accept `{ assessment, provenance }`. |
 | `save()` | `{ revision, hash, scenario, eventId }` | Persists through `/scenario`; resolves only after a valid 2xx response. |
 

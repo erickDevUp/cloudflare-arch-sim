@@ -35,7 +35,7 @@ Load this skill for repository changes or for using the simulator to design/eval
 
 1. Choose repository mode or operator mode from the decision table.
 2. In repository mode, inspect the branch, source of truth, and tests; make the smallest owning-module change with a focused regression test.
-3. In browser operator mode, use `SIM_API.capabilities/validate/loadScenario/setParams/setPlan/setBillingInputs/setSpeed/run/getState/exportScenario`, and use `save()` only for intentional persistence. In MCP mode, use the `sim_*` tools and `assess_architecture` prompt. Record request IDs, run/revision identity, structured errors, dirty/save status, assumptions, and provenance.
+3. In browser operator mode, use `SIM_API.capabilities` first — its `nodeTypes[type].params` gives every param's default/range/enum, so build scenarios from it and make the first `validate` pass without guessing — then `validate/loadScenario/setParams/setPlan/setBillingInputs/setSpeed/run/getState({ summary: true })/exportScenario`, using full `getState()` only for final provenance/assessment, and use `save()` only for intentional persistence. In MCP mode, use the `sim_*` tools and `assess_architecture` prompt. Record request IDs, run/revision identity, structured errors, dirty/save status, assumptions, and provenance.
 4. Run focused tests, `npm test`, and generated/package checks for repository changes; use Orca browser for UI changes.
 5. Review the diff or operator evidence, including assumptions and unsupported behavior.
 6. Commit repository work on the task branch or return design findings; report exact evidence without merging or publishing.

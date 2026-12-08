@@ -61,6 +61,10 @@ test('MCP tool schemas are explicit, strict, and bounded', () => {
     'sim_get_state',
     'sim_export_scenario'
   ]);
+  assert.equal(TOOL_SCHEMAS.sim_get_state.safeParse({}).success, true);
+  assert.equal(TOOL_SCHEMAS.sim_get_state.safeParse({ options: { summary: true } }).success, true);
+  assert.equal(TOOL_SCHEMAS.sim_get_state.safeParse({ options: { summary: 'yes' } }).success, false);
+  assert.equal(TOOL_SCHEMAS.sim_get_state.safeParse({ options: { full: true } }).success, false);
   assert.equal(TOOL_SCHEMAS.sim_capabilities.safeParse({}).success, true);
   assert.equal(TOOL_SCHEMAS.sim_capabilities.safeParse({ extra: true }).success, false);
   assert.equal(TOOL_SCHEMAS.sim_validate_scenario.safeParse({ scenario: scenario() }).success, true);
