@@ -29,7 +29,7 @@ test('fresh workspace install keeps Hono out of the root tree and MCP stdio work
   assert.equal(rootPackage.overrides?.['@modelcontextprotocol/sdk'], undefined);
   assert.equal(mcpPackage.dependencies['@modelcontextprotocol/sdk'], '^1.32.2');
   assert.equal(mcpPackage.dependencies.zod, '^4.6.7');
-  assert.equal(mcpPackage.dependencies['cloudflare-arch-sim'], '1.0.0');
+  assert.equal(mcpPackage.dependencies['cloudflare-arch-sim'], rootPackage.version);
 
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'cloudflare-arch-sim-workspace-'));
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
