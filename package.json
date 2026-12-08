@@ -1,6 +1,6 @@
 {
   "name": "cloudflare-arch-sim",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A drag-and-drop Cloudflare architecture simulator that renders **inside an Orca chat**.",
   "bin": {
     "cloudflare-arch-sim": "cli.mjs"
@@ -17,7 +17,8 @@
     "src/state-core.cjs",
     "src/pricing.js",
     "src/headless-service.js",
-    "src/agent-api.js"
+    "src/agent-api.js",
+    "skills"
   ],
   "engines": {
     "node": ">=18"
