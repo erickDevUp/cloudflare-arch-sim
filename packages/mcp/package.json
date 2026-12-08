@@ -1,6 +1,6 @@
 {
   "name": "cloudflare-arch-sim-mcp",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Local stdio MCP adapter for the Cloudflare architecture simulator.",
   "bin": {
     "cloudflare-arch-sim-mcp": "mcp-server.mjs"
@@ -20,7 +20,7 @@
   "license": "ISC",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "cloudflare-arch-sim": "1.0.1",
+    "cloudflare-arch-sim": "1.0.2",
     "zod": "^4.6.7"
   }
 }
