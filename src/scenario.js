@@ -250,6 +250,48 @@
     };
   }
 
+  const clone = v => JSON.parse(JSON.stringify(v));
+  const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  // Two-stack undo/redo over scenario snapshots. `present` is the last
+  // recorded scenario; record() pushes it onto undo before a new present.
+  function createHistory(limit) {
+    return { limit: limit || 50, undo: [], redo: [], present: null };
+  }
+  function recordHistory(history, snapshot) {
+    if (!history || !snapshot) return history;
+    const snap = clone(snapshot);
+    if (!history.present) { history.present = snap; return history; }
+    if (sameJson(history.present, snap)) return history;
+    history.undo.push(history.present);
+    while (history.undo.length > (history.limit || 50)) history.undo.shift();
+    history.redo = [];
+    history.present = snap;
+    return history;
+  }
+  function undoHistory(history) {
+    if (!history || !history.undo.length) return null;
+    history.redo.push(history.present);
+    history.present = history.undo.pop();
+    return clone(history.present);
+  }
+  function redoHistory(history) {
+    if (!history || !history.redo.length) return null;
+    history.undo.push(history.present);
+    history.present = history.redo.pop();
+    return clone(history.present);
+  }
+  // Single-node paste: fresh id supplied by caller, offset so it does not
+  // stack exactly on the original. Edges are intentionally not copied.
+  function duplicateNode(node, id) {
+    if (!node || !id) return null;
+    const copy = clone(node);
+    copy.id = id;
+    copy.x = (typeof copy.x === 'number' ? copy.x : 0) + 28;
+    copy.y = (typeof copy.y === 'number' ? copy.y : 0) + 28;
+    return copy;
+  }
+
   // First free palette id: every numeric node id, opaque ones included, is taken.
   function nextNodeSeq(nodes) {
     let seq = 1;
@@ -415,6 +457,8 @@
   return {
     VERSION: VERSION, MAX_HASH: MAX_HASH, MAX_ALIAS: MAX_ALIAS,
     validate: validate, layout: layout, moved: moved, nextNodeSeq: nextNodeSeq,
-    merge: merge, mergeConflict: mergeConflict, encode: encode, decode: decode
+    merge: merge, mergeConflict: mergeConflict, encode: encode, decode: decode,
+    createHistory: createHistory, recordHistory: recordHistory,
+    undoHistory: undoHistory, redoHistory: redoHistory, duplicateNode: duplicateNode
   };
 });

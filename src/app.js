@@ -50,6 +50,22 @@
   };
   let seq = 1;
   let viewMode = 'detail';
+  const history = window.SCENARIO.createHistory(50);
+  let historyApplying = false;
+  let clipboardNode = null;
+  function noteMutation() {
+    const snap = currentScenario();
+    if (historyApplying) { history.present = cloneJson(snap); return; }
+    window.SCENARIO.recordHistory(history, snap);
+  }
+  function restoreHistory(snap) {
+    if (!snap) return;
+    historyApplying = true;
+    try { applyScenario(cloneJson(snap), false); } finally { historyApplying = false; }
+    pushScenario();
+  }
+  function undoOnce() { const snap = window.SCENARIO.undoHistory(history); if (snap) restoreHistory(snap); }
+  function redoOnce() { const snap = window.SCENARIO.redoHistory(history); if (snap) restoreHistory(snap); }
   const uid = () => 'n' + seq++;
 
   function typeOf(n) { return TYPES[n.type]; }
@@ -724,11 +740,14 @@
         return '<div class="plan-line over"><span>Free limit: ' + l.label + ' (' + lim + ')</span><b>' + used + '</b></div>';
       }).join('');
     }
-    return res.lines.map(l =>
-      '<div class="plan-line' + (l.cost > 0 ? ' over' : '') + '"><span>' + l.label + ' ' +
-      human(l.used) + ' / ' + (l.included > 0 ? human(l.included) + ' per month' : 'no monthly allowance') +
-      '</span><b>' + (l.cost > 0 ? '+' + money(l.cost) : '$0') + '</b></div>'
-    ).join('');
+    return res.lines.map(l => {
+      const pct = l.included > 0 ? (l.used / l.included) * 100 : 0;
+      const within = l.cost <= 0 && l.included > 0;
+      return '<div class="plan-line' + (l.cost > 0 ? ' over' : '') + '"><span>' + l.label + ' ' +
+        human(l.used) + ' / ' + (l.included > 0 ? human(l.included) + ' per month (' + pctText(pct) + '% of included allowance)' : 'no monthly allowance') +
+        (within ? ' <span class="allowance-hint">$0 \u2014 within included allowance</span>' : '') +
+        '</span><b>' + (l.cost > 0 ? '+' + money(l.cost) : '$0') + '</b></div>';
+    }).join('');
   }
 
   function capacityHtml(res, usage) {
@@ -1231,8 +1250,29 @@
         refocusing = false;
       }
     }
-    if (ev.key !== 'Delete' && ev.key !== 'Backspace') return;
-    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+    if ((ev.ctrlKey || ev.metaKey) && !typing) {
+      const k = ev.key.toLowerCase();
+      if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); undoOnce(); return; }
+      if ((k === 'z' && ev.shiftKey) || k === 'y') { ev.preventDefault(); redoOnce(); return; }
+      if (k === 'c' && state.sel && nodeById(state.sel)) {
+        ev.preventDefault();
+        clipboardNode = cloneJson(nodeById(state.sel));
+        return;
+      }
+      if (k === 'v' && clipboardNode) {
+        ev.preventDefault();
+        let newId = uid();
+        const taken = new Set(state.nodes.map(n => n.id).concat(state.opaque.map(n => n.id)));
+        while (taken.has(newId)) newId = uid();
+        const pasted = window.SCENARIO.duplicateNode(clipboardNode, newId);
+        state.nodes.push(pasted);
+        compute(); render(); select(pasted.id); pushScenario();
+        return;
+      }
+    }
+    if (ev.key !== 'Delete') return;
+    if (typing) return;
     if (!state.sel && !state.selEdge) return;
     ev.preventDefault();
     deleteSelected();
@@ -1479,6 +1519,7 @@
       applyModel(model);
       syncRunControl();
       render();
+      noteMutation();
       if (doFit) detail();
       if (warning) toast(warning);
       return true;
@@ -1541,6 +1582,7 @@
       render();
       throw err;
     }
+    noteMutation();
     return { nodeId, params: Object.assign({}, nextParams) };
   }
 
@@ -1678,6 +1720,7 @@
   }
 
   function pushScenario() {
+    noteMutation();
     markDirty();
     if (!http || channelMode === 'local') {
       pendingSave = false;

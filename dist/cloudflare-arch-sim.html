@@ -252,6 +252,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .plan-line span{min-width:0;overflow-wrap:anywhere}
 .plan-line b{color:var(--ink);font-weight:600;white-space:nowrap}
 .plan-line.over b{color:var(--rust)}
+.allowance-hint{color:var(--ink)}
 .provenance-note{display:flex;flex-direction:column;gap:2px;margin:8px 0;padding:8px;border:1px solid #9ebc83;border-radius:9px;background:var(--green);
   color:var(--green-ink);font-size:8px;line-height:1.45}
 .provenance-note b{color:var(--ink);font-weight:600}
@@ -1255,6 +1256,48 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
     };
   }
 
+  const clone = v => JSON.parse(JSON.stringify(v));
+  const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  // Two-stack undo/redo over scenario snapshots. `present` is the last
+  // recorded scenario; record() pushes it onto undo before a new present.
+  function createHistory(limit) {
+    return { limit: limit || 50, undo: [], redo: [], present: null };
+  }
+  function recordHistory(history, snapshot) {
+    if (!history || !snapshot) return history;
+    const snap = clone(snapshot);
+    if (!history.present) { history.present = snap; return history; }
+    if (sameJson(history.present, snap)) return history;
+    history.undo.push(history.present);
+    while (history.undo.length > (history.limit || 50)) history.undo.shift();
+    history.redo = [];
+    history.present = snap;
+    return history;
+  }
+  function undoHistory(history) {
+    if (!history || !history.undo.length) return null;
+    history.redo.push(history.present);
+    history.present = history.undo.pop();
+    return clone(history.present);
+  }
+  function redoHistory(history) {
+    if (!history || !history.redo.length) return null;
+    history.undo.push(history.present);
+    history.present = history.redo.pop();
+    return clone(history.present);
+  }
+  // Single-node paste: fresh id supplied by caller, offset so it does not
+  // stack exactly on the original. Edges are intentionally not copied.
+  function duplicateNode(node, id) {
+    if (!node || !id) return null;
+    const copy = clone(node);
+    copy.id = id;
+    copy.x = (typeof copy.x === 'number' ? copy.x : 0) + 28;
+    copy.y = (typeof copy.y === 'number' ? copy.y : 0) + 28;
+    return copy;
+  }
+
   // First free palette id: every numeric node id, opaque ones included, is taken.
   function nextNodeSeq(nodes) {
     let seq = 1;
@@ -1420,7 +1463,9 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   return {
     VERSION: VERSION, MAX_HASH: MAX_HASH, MAX_ALIAS: MAX_ALIAS,
     validate: validate, layout: layout, moved: moved, nextNodeSeq: nextNodeSeq,
-    merge: merge, mergeConflict: mergeConflict, encode: encode, decode: decode
+    merge: merge, mergeConflict: mergeConflict, encode: encode, decode: decode,
+    createHistory: createHistory, recordHistory: recordHistory,
+    undoHistory: undoHistory, redoHistory: redoHistory, duplicateNode: duplicateNode
   };
 });
 
@@ -3178,6 +3223,22 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   };
   let seq = 1;
   let viewMode = 'detail';
+  const history = window.SCENARIO.createHistory(50);
+  let historyApplying = false;
+  let clipboardNode = null;
+  function noteMutation() {
+    const snap = currentScenario();
+    if (historyApplying) { history.present = cloneJson(snap); return; }
+    window.SCENARIO.recordHistory(history, snap);
+  }
+  function restoreHistory(snap) {
+    if (!snap) return;
+    historyApplying = true;
+    try { applyScenario(cloneJson(snap), false); } finally { historyApplying = false; }
+    pushScenario();
+  }
+  function undoOnce() { const snap = window.SCENARIO.undoHistory(history); if (snap) restoreHistory(snap); }
+  function redoOnce() { const snap = window.SCENARIO.redoHistory(history); if (snap) restoreHistory(snap); }
   const uid = () => 'n' + seq++;
 
   function typeOf(n) { return TYPES[n.type]; }
@@ -3852,11 +3913,14 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
         return '<div class="plan-line over"><span>Free limit: ' + l.label + ' (' + lim + ')</span><b>' + used + '</b></div>';
       }).join('');
     }
-    return res.lines.map(l =>
-      '<div class="plan-line' + (l.cost > 0 ? ' over' : '') + '"><span>' + l.label + ' ' +
-      human(l.used) + ' / ' + (l.included > 0 ? human(l.included) + ' per month' : 'no monthly allowance') +
-      '</span><b>' + (l.cost > 0 ? '+' + money(l.cost) : '$0') + '</b></div>'
-    ).join('');
+    return res.lines.map(l => {
+      const pct = l.included > 0 ? (l.used / l.included) * 100 : 0;
+      const within = l.cost <= 0 && l.included > 0;
+      return '<div class="plan-line' + (l.cost > 0 ? ' over' : '') + '"><span>' + l.label + ' ' +
+        human(l.used) + ' / ' + (l.included > 0 ? human(l.included) + ' per month (' + pctText(pct) + '% of included allowance)' : 'no monthly allowance') +
+        (within ? ' <span class="allowance-hint">$0 \u2014 within included allowance</span>' : '') +
+        '</span><b>' + (l.cost > 0 ? '+' + money(l.cost) : '$0') + '</b></div>';
+    }).join('');
   }
 
   function capacityHtml(res, usage) {
@@ -4359,8 +4423,29 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
         refocusing = false;
       }
     }
-    if (ev.key !== 'Delete' && ev.key !== 'Backspace') return;
-    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+    if ((ev.ctrlKey || ev.metaKey) && !typing) {
+      const k = ev.key.toLowerCase();
+      if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); undoOnce(); return; }
+      if ((k === 'z' && ev.shiftKey) || k === 'y') { ev.preventDefault(); redoOnce(); return; }
+      if (k === 'c' && state.sel && nodeById(state.sel)) {
+        ev.preventDefault();
+        clipboardNode = cloneJson(nodeById(state.sel));
+        return;
+      }
+      if (k === 'v' && clipboardNode) {
+        ev.preventDefault();
+        let newId = uid();
+        const taken = new Set(state.nodes.map(n => n.id).concat(state.opaque.map(n => n.id)));
+        while (taken.has(newId)) newId = uid();
+        const pasted = window.SCENARIO.duplicateNode(clipboardNode, newId);
+        state.nodes.push(pasted);
+        compute(); render(); select(pasted.id); pushScenario();
+        return;
+      }
+    }
+    if (ev.key !== 'Delete') return;
+    if (typing) return;
     if (!state.sel && !state.selEdge) return;
     ev.preventDefault();
     deleteSelected();
@@ -4607,6 +4692,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       applyModel(model);
       syncRunControl();
       render();
+      noteMutation();
       if (doFit) detail();
       if (warning) toast(warning);
       return true;
@@ -4669,6 +4755,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
       render();
       throw err;
     }
+    noteMutation();
     return { nodeId, params: Object.assign({}, nextParams) };
   }
 
@@ -4806,6 +4893,7 @@ window.ICONS = {"activity":"<svg class=\"lucide lucide-activity\" xmlns=\"http:/
   }
 
   function pushScenario() {
+    noteMutation();
     markDirty();
     if (!http || channelMode === 'local') {
       pendingSave = false;
