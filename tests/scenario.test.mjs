@@ -492,3 +492,35 @@ test('size guard keeps the link usable', () => {
   assert.equal(scenario.decode('not base64 !!!'), null);
   assert.equal(scenario.decode(''), null);
 });
+
+test('history record/undo/redo push prior snapshots and clear redo on new edit', () => {
+  const h = scenario.createHistory(50);
+  const a = minimal(), b = minimal(), c = minimal();
+  b.nodes[0].p.latency = 99; c.nodes[0].p.latency = 7;
+  scenario.recordHistory(h, a);
+  scenario.recordHistory(h, b);
+  assert.deepEqual(scenario.undoHistory(h), a);
+  assert.deepEqual(scenario.redoHistory(h), b);
+  assert.deepEqual(scenario.undoHistory(h), a);
+  scenario.recordHistory(h, c);
+  assert.equal(scenario.redoHistory(h), null);
+  assert.deepEqual(scenario.undoHistory(h), a);
+});
+
+test('history caps undo depth dropping oldest', () => {
+  const h = scenario.createHistory(2);
+  const mk = v => { const s = minimal(); s.nodes[0].p.latency = v; return s; };
+  scenario.recordHistory(h, mk(1)); scenario.recordHistory(h, mk(2));
+  scenario.recordHistory(h, mk(3)); scenario.recordHistory(h, mk(4));
+  assert.equal(h.undo.length, 2);
+  assert.equal(scenario.undoHistory(h).nodes[0].p.latency, 3);
+});
+
+test('duplicateNode offsets copy and uses fresh id without mutating source', () => {
+  const src = minimal().nodes[0];
+  const copy = scenario.duplicateNode(src, 'n99');
+  assert.equal(copy.id, 'n99');
+  assert.equal(copy.x, src.x + 28); assert.equal(copy.y, src.y + 28);
+  assert.deepEqual(copy.p, src.p); assert.notEqual(copy.p, src.p);
+  assert.equal(src.id, 'a');
+});

@@ -137,3 +137,14 @@ test('every verified dimension points at a declared source', () => {
     assert.ok(d.usageUnit.length > 0);
   });
 });
+
+test('paid lines expose used and included for allowance feedback', () => {
+  const r = monthlyCost('paid', usage({ d1Rows: 31e6 }));
+  const line = r.lines.find(l => l.id === 'd1Rows');
+  assert.ok(line);
+  assert.equal(line.used, 31e6);
+  assert.ok(line.included > 0);
+  assert.equal(line.cost, 0);
+  assert.ok(line.used / line.included < 0.01);
+  assert.equal(line.ratio, line.used / line.included);
+});

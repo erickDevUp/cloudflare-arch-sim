@@ -244,6 +244,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .plan-line span{min-width:0;overflow-wrap:anywhere}
 .plan-line b{color:var(--ink);font-weight:600;white-space:nowrap}
 .plan-line.over b{color:var(--rust)}
+.allowance-hint{color:var(--ink)}
 .provenance-note{display:flex;flex-direction:column;gap:2px;margin:8px 0;padding:8px;border:1px solid #9ebc83;border-radius:9px;background:var(--green);
   color:var(--green-ink);font-size:8px;line-height:1.45}
 .provenance-note b{color:var(--ink);font-weight:600}
