@@ -209,6 +209,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .estimate-note{margin-top:4px;font-size:8px;color:var(--muted)}
 .chip{display:inline-block;margin-top:7px;font-size:8.5px;padding:3px 8px;border-radius:999px;border:1px solid #9ebc83;background:var(--green);color:var(--ink)}
 .chip.over{border-color:var(--rust);background:var(--orange);color:var(--ink)}
+.metric-overage{display:block;width:max-content;max-width:100%;margin-top:5px;padding:2px 6px;border:1px solid #9ebc83;border-radius:999px;
+  background:var(--green);color:var(--ink);font-size:10px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.metric-overage.over{border-color:var(--rust);background:var(--orange);color:var(--ink)}
 .realtime{margin-top:10px;font:8.5px/1.6 "JetBrains Mono",ui-monospace,monospace;color:var(--muted)}
 .realtime b{color:var(--ink);font-weight:600}
 .realtime .sep{color:var(--line-strong);padding:0 2px}
@@ -369,6 +372,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
   .metric{min-width:0;padding:6px 7px}
   .metric span{font-size:10px;line-height:13px;letter-spacing:.2px}
   .metric b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .metric-overage{font-size:9px;letter-spacing:.1px}
   .canvas-wrap{margin:0 8px;min-height:220px;border-radius:10px}
   .canvas-controls{left:8px;right:8px;top:8px;max-width:none;justify-content:flex-start}
   .canvas-pill{min-height:32px;font-size:10.5px;padding:6px 10px}

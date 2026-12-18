@@ -197,14 +197,15 @@
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
   }
 
-  function render() {
+  function render(options) {
     const world = $('#world');
     world.style.transform = 'translate(' + state.px + 'px,' + state.py + 'px) scale(' + state.zoom + ')';
     $('#zoomlabel').textContent = Math.round(state.zoom * 100) + '%';
     renderName();
     buildEdges();
     renderNodes();
-    renderInspector();
+    if (options && options.keepInspector) renderInspectorStats();
+    else renderInspector();
     renderCost();
     renderAlerts();
   }
@@ -794,12 +795,19 @@
     const overFree = state.plan === 'free' && res.exceeded.length > 0;
     const overBudget = state.plan === 'custom' && res.total > state.budget;
     const over = overMoney || overFree || overBudget;
-    const chip = $('#over-chip');
-    chip.textContent = overMoney ? '+ ' + money(res.overage) + ' overage'
+    const overText = overMoney ? '+ ' + money(res.overage) + ' overage'
       : overFree ? 'Outside Free limits'
       : overBudget ? '+ ' + money(res.total - state.budget) + ' over budget'
       : 'Within plan';
+    const chip = $('#over-chip');
+    chip.textContent = overText;
     chip.className = 'chip' + (over ? ' over' : '');
+    const badge = $('#m-overage');
+    if (badge) {
+      badge.textContent = over ? overText : '';
+      badge.hidden = !over;
+      badge.className = 'metric-overage' + (over ? ' over' : '');
+    }
 
     // Included bar shows what the plan covers; the red Extra bar exists only
     // when there is an overage, and always carries its own label.
@@ -1298,8 +1306,24 @@
   const app = document.querySelector('.app');
   const mobile = window.matchMedia('(max-width: 700px)');
   const narrow = window.matchMedia('(max-width: 900px)');
-  let narrowActive = null;
+  const INSPECTOR_PREF_KEY = 'cloudflare-arch-sim:inspector-open';
   let openSheet = null;
+
+  function readInspectorPref() {
+    try {
+      const value = window.localStorage && window.localStorage.getItem(INSPECTOR_PREF_KEY);
+      if (value === 'true' || value === 'open' || value === '1') return true;
+      if (value === 'false' || value === 'closed' || value === '0') return false;
+    } catch (err) { /* storage unavailable */ }
+    return null;
+  }
+  let inspectorPref = readInspectorPref();
+  function writeInspectorPref(open) {
+    inspectorPref = open;
+    try {
+      if (window.localStorage) window.localStorage.setItem(INSPECTOR_PREF_KEY, open ? 'true' : 'false');
+    } catch (err) { /* storage unavailable */ }
+  }
 
   function setPanelClosed(panel, closed) {
     panel.inert = closed;
@@ -1309,10 +1333,9 @@
   function syncPanels() {
     const isMobile = mobile.matches;
     app.classList.toggle('mobile', isMobile);
-    const narrowDesktop = !isMobile && narrow.matches;
-    if (narrowDesktop && narrowActive !== true) app.classList.add('no-insp');
-    narrowActive = narrowDesktop;
     if (!isMobile) {
+      const open = inspectorPref == null ? !narrow.matches : inspectorPref;
+      app.classList.toggle('no-insp', !open);
       app.classList.remove('palette-open', 'right-open');
       openSheet = null;
     }
@@ -1395,6 +1418,7 @@
       return;
     }
     app.classList.toggle(cls);
+    if (cls === 'no-insp') writeInspectorPref(!app.classList.contains('no-insp'));
     syncPanels();
     refit();
     const palette = cls === 'no-pal';
@@ -1694,7 +1718,14 @@
       }
       setStoredIdentity({ revision: payload.revision, hash: payload.hash, etag: response.headers.get('etag') });
       if (CORE.sameScenario(currentScenario(), scenario)) {
-        installScenario(payload.scenario, false, null, { resetRuntime: false, persisted: true, newRunId: false });
+        if (CORE.sameScenario(currentScenario(), payload.scenario)) {
+          // Self-save echo: mark the identity saved and refresh derived UI
+          // without rebuilding the inspector under the user's focused draft.
+          CORE.markSaved(state, { revision: storedRevision, hash: storedHash });
+          render({ keepInspector: true });
+        } else {
+          installScenario(payload.scenario, false, null, { resetRuntime: false, persisted: true, newRunId: false });
+        }
       }
       return {
         data: {

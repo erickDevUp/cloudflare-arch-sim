@@ -76,13 +76,28 @@ function response(scenario, revision, hash, status = 200) {
   };
 }
 
-async function browser(initial) {
+async function browser(initial, options = {}) {
   let stored = clone(initial);
   let revision = 1;
   let hash = 'hash-1';
   const posts = [];
   const sources = [];
   const elements = new Map();
+  const storageMap = options.storage || new Map();
+  const localStorage = {
+    getItem(key) { return storageMap.has(String(key)) ? storageMap.get(String(key)) : null; },
+    setItem(key, value) { storageMap.set(String(key), String(value)); },
+    removeItem(key) { storageMap.delete(String(key)); }
+  };
+  const mediaRecords = {
+    mobile: { matches: !!options.mobile, listeners: [] },
+    narrow: { matches: options.narrow == null ? !!options.mobile : !!options.narrow, listeners: [] }
+  };
+  const mediaObject = record => ({
+    get matches() { return record.matches; },
+    addEventListener(type, callback) { if (type === 'change') record.listeners.push(callback); },
+    addListener(callback) { record.listeners.push(callback); }
+  });
   const nodeLayer = element();
   const rateInput = element();
   rateInput.tagName = 'INPUT';
@@ -134,11 +149,13 @@ async function browser(initial) {
   };
   const clearTimeout = id => timers.delete(id);
   const sandbox = {
-    console, document, setTimeout, clearTimeout, TextEncoder, TextDecoder,
+    console, document, setTimeout, clearTimeout, TextEncoder, TextDecoder, localStorage,
     location: { protocol: 'http:', hash: '' },
     navigator: {},
     innerWidth: 1400,
-    matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
+    matchMedia: query => /max-width:\s*700px/.test(query) ? mediaObject(mediaRecords.mobile)
+      : /max-width:\s*900px/.test(query) ? mediaObject(mediaRecords.narrow)
+      : mediaObject({ matches: false, listeners: [] }),
     addEventListener() {},
     requestAnimationFrame(callback) { sandbox.__frame = callback; },
     EventSource: class {
@@ -168,6 +185,15 @@ async function browser(initial) {
     edgeLayer,
     shareInput,
     inspector,
+    storage: storageMap,
+    resize(viewport) {
+      if (viewport.mobile != null) mediaRecords.mobile.matches = !!viewport.mobile;
+      if (viewport.narrow != null) mediaRecords.narrow.matches = !!viewport.narrow;
+      else if (viewport.mobile != null) mediaRecords.narrow.matches = !!viewport.mobile;
+      [mediaRecords.mobile, mediaRecords.narrow].forEach(record => {
+        record.listeners.slice().forEach(listener => listener({ matches: record.matches }));
+      });
+    },
     editRate(rate) {
       const source = nodeLayer.children.find(el => el.dataset.id === 'source');
       source.dispatchEvent({ type: 'keydown', key: 'Enter', preventDefault() {} });
@@ -643,4 +669,170 @@ test('DOM header toggles collapse and reopen both side panels', async () => {
   assert.equal(inspector.getAttribute('aria-expanded'), 'true');
   assert.match(palette.innerHTML, /data-icon="panel-left-close"/);
   assert.match(inspector.innerHTML, /data-icon="panel-right-close"/);
+});
+
+function focusInspectorRate(browser) {
+  const { window, inspector } = browser;
+  const document = window.document;
+  const source = document.querySelector('#node-layer').children.find(el => el.dataset.id === 'source');
+  source.dispatchEvent({ type: 'keydown', key: 'Enter', preventDefault() {} });
+  const rateInput = document.querySelector('#inspect input[data-f=rate]');
+  rateInput.setAttribute('aria-describedby', 'field-hint-rate');
+  document.activeElement = rateInput;
+  let writes = 0;
+  const descriptor = Object.getOwnPropertyDescriptor(inspector, 'innerHTML');
+  Object.defineProperty(inspector, 'innerHTML', {
+    configurable: true,
+    get: descriptor.get,
+    set(value) {
+      writes++;
+      if (document.activeElement === rateInput) document.activeElement = document.body;
+      descriptor.set.call(inspector, value);
+    }
+  });
+  return { document, rateInput, writes: () => writes };
+}
+
+test('DOM self-save echo preserves the focused inspector input and refreshes derived UI', async () => {
+  const harness = await browser(baseline());
+  const { window, posts, runTimers } = harness;
+  const { document, rateInput, writes } = focusInspectorRate(harness);
+
+  rateInput.value = '20';
+  rateInput.dispatchEvent({ type: 'input' });
+  runTimers();
+  await flush();
+  assert.equal(posts.length, 1);
+  assert.equal(document.activeElement, rateInput);
+  assert.equal(writes(), 0);
+  assert.equal(document.querySelector('#m-rate').textContent, '20.0 req/s');
+  const overChip = document.querySelector('#over-chip').textContent;
+
+  posts[0].resolve(response(JSON.parse(posts[0].body), 2, 'hash-2'));
+  await flush();
+  await flush();
+  assert.equal(writes(), 0);
+  assert.equal(document.activeElement, rateInput);
+  assert.equal(rateInput.value, '20');
+  assert.equal(document.querySelector('#m-rate').textContent, '20.0 req/s');
+  assert.equal(document.querySelector('#over-chip').textContent, overChip);
+  assert.equal(document.querySelector('#save-status').textContent, 'All changes saved');
+  assert.equal(window.SIM_API.getState().data.dirty, false);
+});
+
+test('DOM self-save echo keeps an invalid focused draft and its hint untouched', async () => {
+  const harness = await browser(baseline());
+  const { window, posts, runTimers } = harness;
+  const { document, rateInput, writes } = focusInspectorRate(harness);
+
+  rateInput.value = '20';
+  rateInput.dispatchEvent({ type: 'input' });
+  runTimers();
+  await flush();
+  assert.equal(posts.length, 1);
+
+  rateInput.value = '-5';
+  rateInput.dispatchEvent({ type: 'input' });
+  const hint = document.querySelector('#field-hint-rate');
+  assert.equal(rateInput.getAttribute('aria-invalid'), 'true');
+  assert.equal(hint.textContent, 'Enter 0–1000000.');
+  assert.equal(hint.hidden, false);
+
+  posts[0].resolve(response(JSON.parse(posts[0].body), 2, 'hash-2'));
+  await flush();
+  await flush();
+  assert.equal(writes(), 0);
+  assert.equal(document.activeElement, rateInput);
+  assert.equal(rateInput.value, '-5');
+  assert.equal(rateInput.getAttribute('aria-invalid'), 'true');
+  assert.equal(hint.textContent, 'Enter 0–1000000.');
+  assert.equal(hint.hidden, false);
+  assert.equal(window.__SIM__.export().nodes.find(n => n.id === 'source').p.rate, 20);
+  assert.equal(document.querySelector('#m-rate').textContent, '20.0 req/s');
+});
+
+test('DOM external scenario update still refreshes the inspector', async () => {
+  const { window, inspector, emit } = await browser(baseline());
+  const document = window.document;
+  const source = document.querySelector('#node-layer').children.find(el => el.dataset.id === 'source');
+  source.dispatchEvent({ type: 'keydown', key: 'Enter', preventDefault() {} });
+  assert.match(inspector.innerHTML, /value="10"/);
+  const next = baseline();
+  next.nodes[0].p.rate = 20;
+  emit(next, 2, 'hash-2');
+  assert.match(inspector.innerHTML, /value="20"/);
+});
+
+test('DOM overage badge stays visible in the metrics bar when the inspector is collapsed', async () => {
+  const { window } = await browser(baseline());
+  const document = window.document;
+  const app = document.querySelector('.app');
+  const badge = document.querySelector('#m-overage');
+  const toggle = document.querySelector('#header-tog-insp');
+  assert.equal(app.classList.contains('no-insp'), false);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(badge.hidden, false);
+  assert.match(badge.textContent, /overage/);
+  assert.equal(badge.textContent, document.querySelector('#over-chip').textContent);
+
+  toggle.dispatchEvent({ type: 'click' });
+  assert.equal(app.classList.contains('no-insp'), true);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(badge.hidden, false);
+  assert.equal(badge.textContent, document.querySelector('#over-chip').textContent);
+});
+
+test('DOM overage badge hides when the plan has no overage', async () => {
+  const { window } = await browser(baseline());
+  const document = window.document;
+  const badge = document.querySelector('#m-overage');
+  assert.equal(badge.hidden, false);
+  assert.match(badge.textContent, /overage/);
+  assert.equal(window.SIM_API.setParams('source', { rate: 1 }).ok, true);
+  assert.equal(badge.hidden, true);
+  assert.equal(badge.textContent, '');
+  assert.equal(document.querySelector('#over-chip').textContent, 'Within plan');
+});
+
+test('DOM persists the inspector collapse preference across reloads', async () => {
+  const storage = new Map();
+  const first = await browser(baseline(), { storage });
+  const firstApp = first.window.document.querySelector('.app');
+  const firstToggle = first.window.document.querySelector('#header-tog-insp');
+  assert.equal(firstApp.classList.contains('no-insp'), false);
+  firstToggle.dispatchEvent({ type: 'click' });
+  assert.equal(firstApp.classList.contains('no-insp'), true);
+  assert.equal(storage.get('cloudflare-arch-sim:inspector-open'), 'false');
+
+  const second = await browser(baseline(), { storage });
+  assert.equal(second.window.document.querySelector('.app').classList.contains('no-insp'), true);
+  assert.equal(second.window.document.querySelector('#header-tog-insp').getAttribute('aria-expanded'), 'false');
+  assert.equal(second.window.document.querySelector('#m-overage').hidden, false);
+  second.window.document.querySelector('#top-tog-insp').dispatchEvent({ type: 'click' });
+  assert.equal(storage.get('cloudflare-arch-sim:inspector-open'), 'true');
+
+  const third = await browser(baseline(), { storage });
+  assert.equal(third.window.document.querySelector('.app').classList.contains('no-insp'), false);
+  assert.equal(third.window.document.querySelector('#header-tog-insp').getAttribute('aria-expanded'), 'true');
+});
+
+test('DOM defaults the inspector by viewport width and clears the default collapse on wide screens', async () => {
+  const narrow = await browser(baseline(), { narrow: true });
+  const narrowDocument = narrow.window.document;
+  const narrowApp = narrowDocument.querySelector('.app');
+  assert.equal(narrowApp.classList.contains('no-insp'), true);
+  assert.equal(narrowDocument.querySelector('#header-tog-insp').getAttribute('aria-expanded'), 'false');
+  assert.match(narrowDocument.querySelector('#m-overage').textContent, /overage/);
+  narrow.resize({ mobile: false, narrow: false });
+  assert.equal(narrowApp.classList.contains('no-insp'), false);
+  assert.equal(narrowDocument.querySelector('#header-tog-insp').getAttribute('aria-expanded'), 'true');
+
+  const mobile = await browser(baseline(), { mobile: true });
+  const mobileDocument = mobile.window.document;
+  const mobileApp = mobileDocument.querySelector('.app');
+  assert.equal(mobileApp.classList.contains('mobile'), true);
+  assert.equal(mobileApp.classList.contains('right-open'), false);
+  assert.equal(mobileDocument.querySelector('#header-tog-insp').getAttribute('aria-expanded'), 'false');
+  assert.match(mobileDocument.querySelector('#m-overage').textContent, /overage/);
+  assert.equal(mobileDocument.querySelector('#m-overage').hidden, false);
 });

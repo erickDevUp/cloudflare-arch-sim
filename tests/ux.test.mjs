@@ -320,6 +320,16 @@ test('workspace keeps the legacy inspector and palette without course navigation
   assert.match(styles, /\.nrate\{font:600 10px/);
 });
 
+test('overage stays visible in the metrics bar markup beside the Cloudflare total', () => {
+  const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const metric = html.match(/<div class="metric"><span>Cloudflare<\/span>[\s\S]*?<\/div>/)[0];
+  assert.match(metric, /id="m-cloudflare"/);
+  assert.match(metric, /id="m-overage"[^>]*hidden/);
+  assert.match(styles, /\.metric-overage\{/);
+  assert.match(styles, /\.metric-overage\.over\{/);
+});
+
 test('bead palette keeps non-text contrast on paper and the canvas grid', () => {
   for (const color of ['b5522f', '6d2e16', '3f6f32', '294f22', '8f2f24']) {
     assert.ok(contrast(color, 'f4ebe0') >= 3, color + ' on paper');
